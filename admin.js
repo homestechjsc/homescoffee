@@ -1425,7 +1425,9 @@ finalTotal() {
             }
 
             const billContent = el.innerHTML;
-            const paperWidth = this.storeSettings?.paperSize === '58mm' ? '58mm' : '80mm';
+            const is58mm = this.storeSettings?.paperSize === '58mm';
+            const pageWidth = is58mm ? '58mm' : '80mm';
+            const contentWidth = is58mm ? '52mm' : '74mm';
 
             const iframe = document.createElement('iframe');
             iframe.style.position = 'fixed';
@@ -1442,34 +1444,103 @@ finalTotal() {
                 <!DOCTYPE html>
                 <html>
                 <head>
+                    <meta charset="UTF-8">
                     <title>In Phiếu</title>
-                    <script src="https://cdn.tailwindcss.com"></script>
                     <style>
-                        @page { size: auto; margin: 0; }
-                        body {
-                            font-family: monospace, sans-serif;
-                            width: ${paperWidth};
-                            margin: 0 auto;
-                            padding: 6px;
-                            background: #fff;
-                            color: #000;
+                        @page {
+                            size: ${pageWidth} auto;
+                            margin: 0mm 2mm;
                         }
-                        img { 
-                            max-width: 100%; 
-                            height: auto; 
-                            display: block; 
-                            margin: 0 auto; 
+                        * {
+                            box-sizing: border-box;
+                            color: #000000 !important;
+                            border-color: #000000 !important;
+                            text-shadow: none !important;
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                        }
+                        body {
+                            font-family: 'Arial', 'Helvetica', sans-serif !important;
+                            width: ${contentWidth};
+                            margin: 0 auto;
+                            padding: 4px 0;
+                            background: #ffffff !important;
+                            font-size: 12px;
+                            font-weight: 700;
+                            line-height: 1.35;
+                        }
+                        /* Tái tạo layout Flex & Căn lề thay thế Tailwind để không phải chờ CDN */
+                        .space-y-3 > * + * { margin-top: 8px; }
+                        .space-y-1 > * + * { margin-top: 4px; }
+                        .space-y-0\\.5 > * + * { margin-top: 2px; }
+                        .flex { display: flex; }
+                        .flex-col { flex-direction: column; }
+                        .justify-between { justify-content: space-between; }
+                        .items-center { align-items: center; }
+                        .items-start { align-items: flex-start; }
+                        .text-center { text-align: center; }
+                        .uppercase { text-transform: uppercase; }
+                        .italic { font-style: italic; }
+                        .whitespace-nowrap { white-space: nowrap; }
+                        .pt-1 { padding-top: 4px; }
+                        .pt-1\\.5 { padding-top: 6px; }
+                        .pt-2 { padding-top: 8px; }
+                        .pb-2 { padding-bottom: 8px; }
+                        .py-2 { padding-top: 6px; padding-bottom: 6px; }
+                        .mt-1 { margin-top: 4px; }
+                        .mb-1 { margin-bottom: 4px; }
+
+                        /* Đường kẻ phân cách đậm nét */
+                        .border-b { border-bottom: 1px dashed #000000 !important; }
+                        .border-t { border-top: 1px dashed #000000 !important; }
+                        .border-y { border-top: 1px dashed #000000 !important; border-bottom: 1px dashed #000000 !important; }
+
+                        /* Cỡ chữ & Độ đậm tối đa cho đầu in nhiệt */
+                        h3 {
+                            margin: 0 0 2px 0;
+                            font-size: 15px !important;
+                            font-weight: 900 !important;
+                        }
+                        .text-sm {
+                            font-size: 14px !important;
+                            font-weight: 900 !important;
+                        }
+                        .text-xs {
+                            font-size: 12px !important;
+                            font-weight: 700 !important;
+                        }
+                        .text-\\[11px\\] {
+                            font-size: 11px !important;
+                            font-weight: 700 !important;
+                        }
+                        .text-\\[10px\\] {
+                            font-size: 10.5px !important;
+                            font-weight: 700 !important;
+                        }
+                        strong, .font-black, .font-extrabold, .font-bold {
+                            font-weight: 900 !important;
+                        }
+
+                        /* Ép nét mã QR đen trắng sắc sảo */
+                        img {
+                            width: 125px !important;
+                            height: 125px !important;
+                            display: block;
+                            margin: 4px auto;
+                            padding: 2px;
+                            border: 1px solid #000000 !important;
+                            filter: contrast(200%) grayscale(100%) !important;
+                            image-rendering: pixelated !important;
                         }
                     </style>
                 </head>
-                <body class="font-mono text-xs">
+                <body>
                     ${billContent}
                 </body>
                 </html>
             `);
             doc.close();
 
-            // Hàm kích hoạt in an toàn sau khi load xong ảnh
             const triggerPrint = () => {
                 iframe.contentWindow.focus();
                 iframe.contentWindow.print();
@@ -1480,7 +1551,6 @@ finalTotal() {
                 }, 1000);
             };
 
-            // Đợi tất cả hình ảnh (bao gồm cả mã VietQR) tải xong hoàn toàn
             const images = doc.images;
             if (images.length > 0) {
                 let loadedCount = 0;
@@ -1495,16 +1565,15 @@ finalTotal() {
                         checkDone();
                     } else {
                         images[i].onload = checkDone;
-                        images[i].onerror = checkDone; // Tiếp tục in nếu mạng lỗi ảnh
+                        images[i].onerror = checkDone;
                     }
                 }
 
-                // Dự phòng trường hợp mạng chậm tối đa 1.5 giây
                 setTimeout(() => {
                     if (loadedCount < total) triggerPrint();
                 }, 1500);
             } else {
-                setTimeout(triggerPrint, 300);
+                setTimeout(triggerPrint, 250);
             }
         },
 
