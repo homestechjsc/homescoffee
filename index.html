@@ -2148,7 +2148,7 @@
                 </div>
             </div>
 
-            <template x-if="storeSettings.showQrPayment && storeSettings.bankAccount">
+            <template x-if="storeSettings.bankAccount">
                 <div class="text-center pt-2 border-t border-dashed border-black flex flex-col items-center">
                     <img :src="getVietQrUrl(finalTotal(), 'Thanh toan ' + (selectedTable ? selectedTable.name : ''))" class="w-36 h-36 border border-black p-1 rounded bg-white">
                 </div>
@@ -2222,7 +2222,7 @@
                 </div>
             </div>
 
-            <template x-if="storeSettings.showQrPayment && storeSettings.bankAccount">
+            <template x-if="storeSettings.bankAccount">
                 <div class="text-center pt-2 border-t border-dashed border-black flex flex-col items-center">
                     <img :src="getVietQrUrl(selectedBillToView?.total || 0, 'Thanh toan ' + (selectedBillToView?.table || ''))" class="w-36 h-36 border border-black p-1 rounded bg-white">
                 </div>
