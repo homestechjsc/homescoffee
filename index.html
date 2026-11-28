@@ -1603,7 +1603,7 @@
                 <!-- QR Code Thanh Toán VietQR Mẫu -->
                 <div class="text-center pt-2 border-t border-dashed flex flex-col items-center">
                     <p class="text-[10px] font-bold text-slate-600 mb-1">Quét mã chuyển khoản nhanh:</p>
-                    <img :src="getVietQrUrl(49500, 'Thanh toan Ban 01')" class="w-32 h-32 border p-1 rounded bg-white shadow-sm">
+                    <img :src="`https://img.vietqr.io/image/${storeSettings.bankCode}-${storeSettings.bankAccount}-compact2.png?amount=49500&addInfo=${encodeURIComponent('Thanh toan Ban 01')}&accountName=${encodeURIComponent(storeSettings.bankAccountName || '')}`" class="w-32 h-32 border p-1 rounded bg-white shadow-sm">
                     <p class="text-[10px] text-slate-400 mt-2 italic" x-text="storeSettings.footerMessage"></p>
                 </div>
             </div>
@@ -2150,7 +2150,7 @@
 
             <template x-if="storeSettings.bankAccount">
                 <div class="text-center pt-2 border-t border-dashed border-black flex flex-col items-center">
-                    <img :src="getVietQrUrl(finalTotal(), 'Thanh toan ' + (selectedTable ? selectedTable.name : ''))" class="w-36 h-36 border border-black p-1 rounded bg-white">
+                    <img :src="`https://img.vietqr.io/image/${storeSettings.bankCode}-${storeSettings.bankAccount}-compact2.png?amount=${finalTotal()}&addInfo=${encodeURIComponent('Thanh toan ' + (selectedTable ? selectedTable.name : ''))}&accountName=${encodeURIComponent(storeSettings.bankAccountName || '')}`" class="w-36 h-36 border border-black p-1 rounded bg-white">
                 </div>
             </template>
             <p class="text-center text-xs font-bold text-black pt-1" x-text="storeSettings.footerMessage || 'Xin cảm ơn quý khách!'"></p>
@@ -2224,7 +2224,7 @@
 
             <template x-if="storeSettings.bankAccount">
                 <div class="text-center pt-2 border-t border-dashed border-black flex flex-col items-center">
-                    <img :src="getVietQrUrl(selectedBillToView?.total || 0, 'Thanh toan ' + (selectedBillToView?.table || ''))" class="w-36 h-36 border border-black p-1 rounded bg-white">
+                    <img :src="`https://img.vietqr.io/image/${storeSettings.bankCode}-${storeSettings.bankAccount}-compact2.png?amount=${selectedBillToView?.total || 0}&addInfo=${encodeURIComponent('Thanh toan ' + (selectedBillToView?.table || ''))}&accountName=${encodeURIComponent(storeSettings.bankAccountName || '')}`" class="w-36 h-36 border border-black p-1 rounded bg-white">
                 </div>
             </template>
             <template x-if="storeSettings.showGiftQr">
