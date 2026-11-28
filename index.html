@@ -30,66 +30,6 @@
         .cukcuk-item-card { transition: all 0.15s ease-in-out; }
         .cukcuk-item-card:hover { border-color: #0072bc; transform: translateY(-1px); }
         .cukcuk-item-card:active { transform: scale(0.97); }
-
-        /* TỐI ƯU HÓA IN BILL NHIỆT KHỔ 80MM (CHỐNG MỜ CHỮ) */
-        @media print {
-            @page {
-                size: 80mm auto;
-                margin: 0mm 2mm;
-            }
-            body {
-                background: #ffffff !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            #temp-bill-print-area,
-            #final-bill-print-area {
-                width: 74mm !important;
-                max-width: 74mm !important;
-                margin: 0 auto !important;
-                padding: 2mm 0 !important;
-                color: #000000 !important;
-                font-family: 'Arial', 'Helvetica', sans-serif !important;
-                line-height: 1.35 !important;
-            }
-            /* Ép toàn bộ chữ nhạt (slate-400, 500, 600, blue...) thành đen tuyền và đậm nét */
-            #temp-bill-print-area *,
-            #final-bill-print-area * {
-                color: #000000 !important;
-                font-weight: 700 !important;
-                border-color: #000000 !important;
-                text-shadow: none !important;
-            }
-            #temp-bill-print-area h3,
-            #final-bill-print-area h3 {
-                font-size: 15px !important;
-                font-weight: 900 !important;
-            }
-            #temp-bill-print-area .text-sm,
-            #final-bill-print-area .text-sm {
-                font-size: 14px !important;
-                font-weight: 900 !important;
-            }
-            #temp-bill-print-area .text-xs,
-            #final-bill-print-area .text-xs {
-                font-size: 12px !important;
-            }
-            #temp-bill-print-area .text-\[11px\],
-            #final-bill-print-area .text-\[11px\],
-            #temp-bill-print-area .text-\[10px\],
-            #final-bill-print-area .text-\[10px\] {
-                font-size: 11px !important;
-                font-weight: 600 !important;
-            }
-            /* Tăng độ tương phản cho mã QR khi in nhiệt */
-            #temp-bill-print-area img,
-            #final-bill-print-area img {
-                filter: contrast(160%) brightness(95%) !important;
-                image-rendering: pixelated !important;
-            }
-        }
     </style>
 </head>
 <body class="h-screen flex flex-col overflow-hidden text-slate-800" x-data="cafeApp()">
