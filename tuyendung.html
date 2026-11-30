@@ -158,20 +158,18 @@
                         <div class="w-8 h-8 rounded-xl bg-[#f7941d]/15 border border-[#f7941d]/40 text-[#f7941d] flex items-center justify-center font-black text-sm shadow-[0_0_12px_rgba(247,148,29,0.25)]">02</div>
                         <div>
                             <h2 class="font-extrabold text-sm text-white uppercase tracking-wide">Vị Trí & Kinh Nghiệm Làm Việc</h2>
-                            <p class="text-[11px] text-slate-400">Thông tin năng lực và quá trình công tác trước đây</p>
+                            <p class="text-[11px] text-slate-400">Thông tin công việc và kinh nghiệm của ứng viên</p>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                        <!-- Vị trí tuyển dụng cố định 1 vị trí tổng hợp -->
                         <div>
-                            <label class="block font-bold text-slate-300 mb-1.5">Vị trí ứng tuyển <span class="text-[#f7941d]">*</span></label>
-                            <select x-model="form.position" required class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl font-bold text-[#00a8e8] focus:outline-none focus:border-[#00a8e8] transition">
-                                <option value="Nhân viên Pha chế (Barista)">Nhân viên Pha chế (Barista)</option>
-                                <option value="Nhân viên Phục vụ">Nhân viên Phục vụ</option>
-                                <option value="Nhân viên Thu ngân">Nhân viên Thu ngân</option>
-                                <option value="Quản lý / Giám sát ca">Quản lý / Giám sát ca</option>
-                                <option value="Tạp vụ / Bếp bánh">Tạp vụ / Bếp bánh</option>
-                            </select>
+                            <label class="block font-bold text-slate-300 mb-1.5">Vị trí tuyển dụng</label>
+                            <div class="w-full px-3.5 py-2.5 bg-[#00a8e8]/10 border border-[#00a8e8]/40 rounded-xl font-extrabold text-[#00a8e8] flex items-center gap-2">
+                                <i class="fa-solid fa-mug-hot text-[#f7941d]"></i>
+                                <span>Nhân viên Quán (Pha chế - Phục vụ - Thu ngân)</span>
+                            </div>
                         </div>
 
                         <div>
@@ -185,7 +183,7 @@
 
                         <div class="sm:col-span-2">
                             <label class="block font-bold text-slate-300 mb-1.5">Mô tả chi tiết kinh nghiệm & Kỹ năng nổi bật</label>
-                            <textarea rows="3" x-model="form.experienceDetail" placeholder="VD: Từng làm pha chế tại quán ABC, biết sử dụng máy pha cà phê Espresso, giao tiếp tốt, nhanh nhẹn..." class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#00a8e8] focus:ring-1 focus:ring-[#00a8e8] transition"></textarea>
+                            <textarea rows="3" x-model="form.experienceDetail" placeholder="VD: Từng làm tại quán cafe, biết sử dụng máy pha cà phê, giao tiếp tốt, nhanh nhẹn..." class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#00a8e8] focus:ring-1 focus:ring-[#00a8e8] transition"></textarea>
                         </div>
                     </div>
                 </div>
@@ -361,7 +359,7 @@
                     dob: '',
                     gender: 'Nữ',
                     address: '',
-                    position: 'Nhân viên Pha chế (Barista)',
+                    position: 'Nhân viên Quán (Pha chế - Phục vụ - Thu ngân)',
                     experienceLevel: 'Kinh nghiệm pha chế dưới 1 năm',
                     experienceDetail: '',
                     workType: 'Full-time (Toàn thời gian)',
@@ -406,10 +404,8 @@
                     };
 
                     try {
-                        // 1. Lưu hồ sơ ứng viên lên Firebase
                         await db.ref('candidates').push(payload);
 
-                        // 2. Gửi thông báo về Telegram của Quản lý nếu đã bật
                         if (this.storeSettings.enableTelegramNotify && this.storeSettings.telegramBotToken && this.storeSettings.telegramChatId) {
                             const shiftsText = payload.preferredShifts.join(', ');
                             const msg = `📋 <b>HỒ SƠ ỨNG TUYỂN MỚI - NEXA</b>\n` +
@@ -455,7 +451,7 @@
                         dob: '',
                         gender: 'Nữ',
                         address: '',
-                        position: 'Nhân viên Pha chế (Barista)',
+                        position: 'Nhân viên Quán (Pha chế - Phục vụ - Thu ngân)',
                         experienceLevel: 'Kinh nghiệm pha chế dưới 1 năm',
                         experienceDetail: '',
                         workType: 'Full-time (Toàn thời gian)',
