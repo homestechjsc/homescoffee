@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tuyển Dụng Nhân Sự - NEXA Coffee | Game | Tech</title>
+
+    <!-- Favicon dùng trực tiếp từ link logo -->
+    <link rel="icon" type="image/jpeg" href="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase SDK (v8) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font: Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #07090e;
+            background-image: 
+                radial-gradient(circle at 15% 10%, rgba(0, 168, 232, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 85% 20%, rgba(247, 148, 29, 0.10) 0%, transparent 40%);
+        }
+        .cyber-grid {
+            background-size: 32px 32px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="text-slate-200 antialiased min-h-screen flex flex-col cyber-grid selection:bg-[#00a8e8] selection:text-white" x-data="recruitmentApp()" x-init="init()">
+
+    <!-- ================= 1. BANNER HEADER NHẬN DIỆN NEXA ================= -->
+    <header class="relative pt-8 pb-10 px-4 border-b border-slate-800/80 bg-[#090c13]/90 backdrop-blur-md overflow-hidden">
+        <!-- Đường line phát sáng trên đỉnh -->
+        <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#00a8e8] via-white to-[#f7941d]"></div>
+
+        <div class="max-w-2xl mx-auto relative z-10 text-center space-y-3">
+            <!-- Logo NEXA từ link trực tuyến -->
+            <div class="inline-block p-2 rounded-3xl bg-[#07090e] border border-slate-800 shadow-[0_0_30px_rgba(0,168,232,0.2)]">
+                <img src="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg" alt="NEXA Coffee Game Tech" class="h-28 sm:h-32 w-auto object-contain mx-auto rounded-2xl">
+            </div>
+
+            <div class="space-y-1.5 pt-1">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-700/80 text-[10px] font-extrabold tracking-[0.2em] uppercase">
+                    <span class="text-[#f7941d]">COFFEE</span>
+                    <span class="text-slate-600">|</span>
+                    <span class="text-[#00a8e8]">GAME</span>
+                    <span class="text-slate-600">|</span>
+                    <span class="text-white">TECH</span>
+                </div>
+
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-wide text-white uppercase pt-1">
+                    Tuyển Dụng Thành Viên Mới
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
+                    Môi trường trẻ trung, hiện đại chuẩn Gaming & Công nghệ. Điền thông tin ứng tuyển bên dưới để kết nối cùng <strong class="text-white">NEXA</strong>!
+                </p>
+            </div>
+
+            <!-- Thông tin địa chỉ & hotline -->
+            <div class="pt-1 flex flex-wrap justify-center gap-3 text-[11px] font-semibold text-slate-300">
+                <span class="bg-slate-900/90 border border-slate-800 px-3 py-1 rounded-full">
+                    <i class="fa-solid fa-location-dot text-[#f7941d] mr-1"></i> <span x-text="storeSettings.address"></span>
+                </span>
+                <span class="bg-slate-900/90 border border-slate-800 px-3 py-1 rounded-full">
+                    <i class="fa-solid fa-phone text-[#00a8e8] mr-1"></i> <span x-text="storeSettings.phone"></span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= 2. FORM ỨNG TUYỂN CHÍNH ================= -->
+    <main class="flex-1 max-w-2xl w-full mx-auto p-4 -mt-5 relative z-20 pb-14">
+
+        <!-- Màn hình thông báo nộp hồ sơ thành công -->
+        <template x-if="isSubmitted">
+            <div class="bg-[#0f141f] rounded-3xl p-8 shadow-2xl border border-slate-800 text-center space-y-4">
+                <div class="w-20 h-20 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-3xl flex items-center justify-center mx-auto text-4xl shadow-[0_0_25px_rgba(16,185,129,0.2)]">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <h2 class="text-xl font-extrabold text-white">Gửi Hồ Sơ Thành Công!</h2>
+                <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-md mx-auto">
+                    Cảm ơn <strong class="text-white" x-text="form.fullName"></strong> đã đăng ký ứng tuyển vị trí <strong class="text-[#00a8e8]" x-text="form.position"></strong> tại <strong class="text-[#f7941d]">NEXA</strong>. Quản lý sẽ liên hệ qua SĐT <strong class="text-white" x-text="form.phone"></strong> trong thời gian sớm nhất.
+                </p>
+                <div class="inline-block bg-slate-900 text-[#00a8e8] px-4 py-1.5 rounded-full text-xs font-bold border border-[#00a8e8]/30">
+                    Phỏng vấn trực tiếp: <span class="text-white" x-text="form.readyForInterview"></span>
+                </div>
+                <div class="pt-3">
+                    <button type="button" @click="resetForm()" class="px-6 py-2.5 bg-gradient-to-r from-[#00a8e8] to-blue-600 hover:brightness-110 text-white rounded-xl text-xs font-bold shadow-lg transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Gửi Hồ Sơ Khác
+                    </button>
+                </div>
+            </div>
+        </template>
+
+        <!-- Form nhập liệu -->
+        <template x-if="!isSubmitted">
+            <form @submit.prevent="openInterviewConfirmPopup()" class="space-y-4">
+
+                <!-- KHỐI 1: THÔNG TIN CÁ NHÂN -->
+                <div class="bg-[#0f141f]/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800/90 space-y-4">
+                    <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+                        <div class="w-8 h-8 rounded-xl bg-[#00a8e8]/15 border border-[#00a8e8]/40 text-[#00a8e8] flex items-center justify-center font-black text-sm shadow-[0_0_12px_rgba(0,168,232,0.25)]">01</div>
+                        <div>
+                            <h2 class="font-extrabold text-sm text-white uppercase tracking-wide">Thông Tin Cá Nhân</h2>
+                            <p class="text-[11px] text-slate-400">Thông tin liên hệ cơ bản của ứng viên</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-slate-300 mb-1.5">Họ và tên đầy đủ <span class="text-[#f7941d]">*</span></label>
+                            <input type="text" x-model="form.fullName" required placeholder="VD: Nguyễn Văn A..." class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-[#00a8e8] focus:ring-1 focus:ring-[#00a8e8] transition">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1.5">Số điện thoại <span class="text-[#f7941d]">*</span></label>
+                            <input type="tel" x-model="form.phone" required placeholder="VD: 0972.xxx.xxx" class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-[#00a8e8] focus:ring-1 focus:ring-[#00a8e8] transition">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1.5">Ngày tháng năm sinh <span class="text-[#f7941d]">*</span></label>
+                            <input type="date" x-model="form.dob" required class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl font-semibold text-white focus:outline-none focus:border-[#00a8e8] focus:ring-1 focus:ring-[#00a8e8] transition">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1.5">Giới tính</label>
+                            <select x-model="form.gender" class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl font-semibold text-white focus:outline-none focus:border-[#00a8e8] transition">
+                                <option value="Nữ">Nữ</option>
+                                <option value="Nam">Nam</option>
+                                <option value="Khác">Khác</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1.5">Chỗ ở hiện tại <span class="text-[#f7941d]">*</span></label>
+                            <input type="text" x-model="form.address" required placeholder="Số nhà, đường, phường/xã..." class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#00a8e8] focus:ring-1 focus:ring-[#00a8e8] transition">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHỐI 2: VỊ TRÍ & KINH NGHIỆM LÀM VIỆC -->
+                <div class="bg-[#0f141f]/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800/90 space-y-4">
+                    <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+                        <div class="w-8 h-8 rounded-xl bg-[#f7941d]/15 border border-[#f7941d]/40 text-[#f7941d] flex items-center justify-center font-black text-sm shadow-[0_0_12px_rgba(247,148,29,0.25)]">02</div>
+                        <div>
+                            <h2 class="font-extrabold text-sm text-white uppercase tracking-wide">Vị Trí & Kinh Nghiệm Làm Việc</h2>
+                            <p class="text-[11px] text-slate-400">Thông tin năng lực và quá trình công tác trước đây</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1.5">Vị trí ứng tuyển <span class="text-[#f7941d]">*</span></label>
+                            <select x-model="form.position" required class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl font-bold text-[#00a8e8] focus:outline-none focus:border-[#00a8e8] transition">
+                                <option value="Nhân viên Pha chế (Barista)">Nhân viên Pha chế (Barista)</option>
+                                <option value="Nhân viên Phục vụ">Nhân viên Phục vụ</option>
+                                <option value="Nhân viên Thu ngân">Nhân viên Thu ngân</option>
+                                <option value="Quản lý / Giám sát ca">Quản lý / Giám sát ca</option>
+                                <option value="Tạp vụ / Bếp bánh">Tạp vụ / Bếp bánh</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1.5">Kinh nghiệm làm việc <span class="text-[#f7941d]">*</span></label>
+                            <select x-model="form.experienceLevel" required class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl font-bold text-[#f7941d] focus:outline-none focus:border-[#f7941d] transition">
+                                <option value="Kinh nghiệm pha chế dưới 1 năm">Kinh nghiệm pha chế dưới 1 năm</option>
+                                <option value="Kinh nghiệm pha chế trên 1 năm">Kinh nghiệm pha chế trên 1 năm</option>
+                                <option value="Chưa có kinh nghiệm">Chưa có kinh nghiệm</option>
+                            </select>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-slate-300 mb-1.5">Mô tả chi tiết kinh nghiệm & Kỹ năng nổi bật</label>
+                            <textarea rows="3" x-model="form.experienceDetail" placeholder="VD: Từng làm pha chế tại quán ABC, biết sử dụng máy pha cà phê Espresso, giao tiếp tốt, nhanh nhẹn..." class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#00a8e8] focus:ring-1 focus:ring-[#00a8e8] transition"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHỐI 3: THỜI GIAN & MỨC LƯƠNG MONG MUỐN -->
+                <div class="bg-[#0f141f]/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800/90 space-y-4">
+                    <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+                        <div class="w-8 h-8 rounded-xl bg-[#00a8e8]/15 border border-[#00a8e8]/40 text-[#00a8e8] flex items-center justify-center font-black text-sm shadow-[0_0_12px_rgba(0,168,232,0.25)]">03</div>
+                        <div>
+                            <h2 class="font-extrabold text-sm text-white uppercase tracking-wide">Thời Gian & Mức Lương</h2>
+                            <p class="text-[11px] text-slate-400">Hình thức làm việc và nguyện vọng thu nhập</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3.5 text-xs">
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1.5">Hình thức làm việc <span class="text-[#f7941d]">*</span></label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" @click="form.workType = 'Full-time (Toàn thời gian)'" 
+                                        :class="form.workType === 'Full-time (Toàn thời gian)' ? 'bg-[#00a8e8] text-slate-950 border-[#00a8e8] font-extrabold shadow-[0_0_15px_rgba(0,168,232,0.35)]' : 'bg-[#07090e] text-slate-300 border-slate-700/80 hover:border-slate-500'" 
+                                        class="py-2.5 px-3 border rounded-xl text-center transition">
+                                    Full-time (Toàn thời gian)
+                                </button>
+                                <button type="button" @click="form.workType = 'Part-time (Bán thời gian)'" 
+                                        :class="form.workType === 'Part-time (Bán thời gian)' ? 'bg-[#00a8e8] text-slate-950 border-[#00a8e8] font-extrabold shadow-[0_0_15px_rgba(0,168,232,0.35)]' : 'bg-[#07090e] text-slate-300 border-slate-700/80 hover:border-slate-500'" 
+                                        class="py-2.5 px-3 border rounded-xl text-center transition">
+                                    Part-time (Bán thời gian)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1.5">Ca làm việc có thể đăng ký (Chọn nhiều ca) <span class="text-[#f7941d]">*</span></label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <template x-for="shift in availableShifts" :key="shift">
+                                    <label class="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition"
+                                           :class="form.preferredShifts.includes(shift) ? 'bg-[#00a8e8]/15 border-[#00a8e8] text-white font-bold' : 'bg-[#07090e] border-slate-700/80 text-slate-400 hover:border-slate-600'">
+                                        <input type="checkbox" :value="shift" x-model="form.preferredShifts" class="w-4 h-4 rounded accent-[#00a8e8] focus:ring-0">
+                                        <span class="text-[11px]" x-text="shift"></span>
+                                    </label>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block font-bold text-slate-300 mb-1.5">Mức lương mong muốn (VNĐ)</label>
+                                <input type="text" x-model="form.expectedSalary" placeholder="VD: 22.000đ/giờ hoặc 6.500.000đ/tháng" class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl font-bold text-[#f7941d] placeholder-slate-500 focus:outline-none focus:border-[#f7941d] transition">
+                            </div>
+
+                            <div>
+                                <label class="block font-bold text-slate-300 mb-1.5">Ngày có thể bắt đầu đi làm</label>
+                                <input type="date" x-model="form.startDate" class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700/80 rounded-xl font-semibold text-white focus:outline-none focus:border-[#00a8e8] transition">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHỐI 4: XÁC NHẬN ỨNG TUYỂN -->
+                <div class="bg-[#0f141f]/95 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-800/90 space-y-4">
+                    <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+                        <div class="w-8 h-8 rounded-xl bg-[#f7941d]/15 border border-[#f7941d]/40 text-[#f7941d] flex items-center justify-center font-black text-sm shadow-[0_0_12px_rgba(247,148,29,0.25)]">04</div>
+                        <div>
+                            <h2 class="font-extrabold text-sm text-white uppercase tracking-wide">Xác Nhận Ứng Tuyển</h2>
+                            <p class="text-[11px] text-slate-400">Cam kết thông tin và gửi hồ sơ</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3.5 text-xs">
+                        <div>
+                            <label class="block font-bold text-slate-300 mb-1.5">Lời nhắn gửi thêm đến nhà tuyển dụng (Nếu có)</label>
+                            <textarea rows="2" x-model="form.note" placeholder="VD: Em có thể làm việc vào các ngày Lễ, Tết..." class="w-full px-3.5 py-2 bg-[#07090e] border border-slate-700/80 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#00a8e8] transition"></textarea>
+                        </div>
+
+                        <label class="flex items-start gap-2.5 p-3.5 bg-[#07090e] rounded-2xl border border-slate-800 cursor-pointer hover:border-slate-700 transition">
+                            <input type="checkbox" x-model="form.confirmed" required class="w-4 h-4 mt-0.5 rounded accent-[#00a8e8] focus:ring-0">
+                            <span class="text-[11px] text-slate-400 leading-relaxed">
+                                Tôi xin cam đoan toàn bộ thông tin khai báo ở trên là hoàn toàn đúng sự thật và đồng ý để <strong class="text-white">NEXA Coffee | Game | Tech</strong> liên hệ phỏng vấn.
+                            </span>
+                        </label>
+
+                        <button type="submit" :disabled="isSubmitting" 
+                                class="w-full py-3.5 bg-gradient-to-r from-[#00a8e8] via-sky-500 to-[#f7941d] hover:brightness-110 disabled:opacity-60 text-slate-950 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider shadow-[0_0_25px_rgba(0,168,232,0.35)] active:scale-[0.99] transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Xác Nhận Ứng Tuyển</span>
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </template>
+    </main>
+
+    <!-- ================= 3. POPUP XÁC NHẬN PHỎNG VẤN TRỰC TIẾP ================= -->
+    <div x-show="showInterviewModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" style="display: none;">
+        <div class="bg-[#0f141f] w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-slate-700 text-center space-y-4">
+            <div class="w-16 h-16 bg-[#00a8e8]/15 border border-[#00a8e8]/40 text-[#00a8e8] rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-[0_0_20px_rgba(0,168,232,0.25)]">
+                <i class="fa-solid fa-handshake"></i>
+            </div>
+            
+            <div class="space-y-1.5">
+                <h3 class="font-extrabold text-base text-white">Xác Nhận Phỏng Vấn</h3>
+                <p class="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
+                    Bạn có sẵn sàng tham gia phỏng vấn trực tiếp không?
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5 pt-2">
+                <button type="button" @click="confirmAndSubmit('Sẵn sàng phỏng vấn trực tiếp')" :disabled="isSubmitting"
+                        class="w-full py-3 bg-gradient-to-r from-[#00a8e8] to-emerald-500 hover:brightness-110 text-slate-950 rounded-xl text-xs font-black uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-check"></i>
+                    <span x-text="isSubmitting ? 'Đang gửi hồ sơ...' : 'Có, tôi sẵn sàng'"></span>
+                </button>
+
+                <button type="button" @click="confirmAndSubmit('Cần hẹn lịch phù hợp')" :disabled="isSubmitting"
+                        class="w-full py-2.5 bg-[#f7941d]/15 hover:bg-[#f7941d]/25 text-[#f7941d] border border-[#f7941d]/40 rounded-xl text-xs font-bold transition">
+                    Chưa thể sắp xếp ngay (Cần hẹn lịch)
+                </button>
+
+                <button type="button" @click="showInterviewModal = false" :disabled="isSubmitting"
+                        class="w-full py-2 text-slate-500 hover:text-slate-300 text-xs font-semibold transition">
+                    Quay lại chỉnh sửa
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center py-5 text-[11px] text-slate-500 border-t border-slate-900">
+        <span class="tracking-widest uppercase font-bold text-slate-400">NEXA — CONNECT TO THE NEXT</span>
+    </footer>
+
+    <!-- ================= SCRIPT XỬ LÝ FIREBASE & TELEGRAM ================= -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCjolGY6uh5pY7CHIc0ON6m8qNSz5xJDXM",
+            authDomain: "dbcoffee-bbeaf.firebaseapp.com",
+            databaseURL: "https://dbcoffee-bbeaf-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "dbcoffee-bbeaf",
+            storageBucket: "dbcoffee-bbeaf.firebasestorage.app",
+            messagingSenderId: "118275632803",
+            appId: "1:118275632803:web:459762b6ace8d1c25ed916",
+            measurementId: "G-MHVZ55R50Y"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+
+        function recruitmentApp() {
+            const todayStr = new Date().toLocaleDateString('en-CA');
+
+            return {
+                isSubmitted: false,
+                isSubmitting: false,
+                showInterviewModal: false,
+                storeSettings: {
+                    storeName: 'NEXA Coffee | Game | Tech',
+                    address: '41/2 Đinh Tiên Hoàng, Đà Lạt',
+                    phone: '0972.023.222',
+                    telegramBotToken: '',
+                    telegramChatId: '',
+                    enableTelegramNotify: true
+                },
+                availableShifts: [
+                    'Ca Sáng (06:00 - 14:00)',
+                    'Ca Chiều (14:00 - 22:00)',
+                    'Ca Tối / Linh hoạt'
+                ],
+                form: {
+                    fullName: '',
+                    phone: '',
+                    dob: '',
+                    gender: 'Nữ',
+                    address: '',
+                    position: 'Nhân viên Pha chế (Barista)',
+                    experienceLevel: 'Kinh nghiệm pha chế dưới 1 năm',
+                    experienceDetail: '',
+                    workType: 'Full-time (Toàn thời gian)',
+                    preferredShifts: ['Ca Sáng (06:00 - 14:00)'],
+                    expectedSalary: '',
+                    startDate: todayStr,
+                    note: '',
+                    confirmed: false,
+                    readyForInterview: 'Sẵn sàng phỏng vấn trực tiếp'
+                },
+
+                init() {
+                    db.ref('settings/store').on('value', snap => {
+                        const d = snap.val();
+                        if (d) this.storeSettings = { ...this.storeSettings, ...d };
+                    });
+                },
+
+                openInterviewConfirmPopup() {
+                    if (!this.form.confirmed) {
+                        alert('Vui lòng tích chọn xác nhận thông tin ứng tuyển!');
+                        return;
+                    }
+                    if (!this.form.preferredShifts || this.form.preferredShifts.length === 0) {
+                        alert('Vui lòng chọn ít nhất 1 ca làm việc có thể đăng ký!');
+                        return;
+                    }
+                    this.showInterviewModal = true;
+                },
+
+                async confirmAndSubmit(interviewStatus) {
+                    this.form.readyForInterview = interviewStatus;
+                    this.isSubmitting = true;
+
+                    const payload = {
+                        ...this.form,
+                        fullName: this.form.fullName.trim(),
+                        phone: this.form.phone.trim(),
+                        address: this.form.address.trim(),
+                        status: 'new',
+                        submittedAt: new Date().toISOString()
+                    };
+
+                    try {
+                        // 1. Lưu hồ sơ ứng viên lên Firebase
+                        await db.ref('candidates').push(payload);
+
+                        // 2. Gửi thông báo về Telegram của Quản lý nếu đã bật
+                        if (this.storeSettings.enableTelegramNotify && this.storeSettings.telegramBotToken && this.storeSettings.telegramChatId) {
+                            const shiftsText = payload.preferredShifts.join(', ');
+                            const msg = `📋 <b>HỒ SƠ ỨNG TUYỂN MỚI - NEXA</b>\n` +
+                                        `👤 Ứng viên: <b>${payload.fullName}</b> (${payload.gender} - ${payload.dob})\n` +
+                                        `📞 SĐT: <b>${payload.phone}</b>\n` +
+                                        `🏠 Chỗ ở: ${payload.address}\n` +
+                                        `💼 Vị trí: <b>${payload.position}</b>\n` +
+                                        `⭐ Kinh nghiệm: <b>${payload.experienceLevel}</b>\n` +
+                                        `⏰ Hình thức: ${payload.workType}\n` +
+                                        `🕒 Ca đăng ký: ${shiftsText}\n` +
+                                        `💰 Lương mong muốn: ${payload.expectedSalary || 'Thỏa thuận'}\n` +
+                                        `📅 Ngày đi làm: ${payload.startDate || 'Nhận việc ngay'}\n` +
+                                        `🤝 Phỏng vấn trực tiếp: <b>${payload.readyForInterview}</b>`;
+
+                            await fetch(`https://api.telegram.org/bot${this.storeSettings.telegramBotToken}/sendMessage`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    chat_id: this.storeSettings.telegramChatId,
+                                    text: msg,
+                                    parse_mode: 'HTML'
+                                })
+                            }).catch(() => {});
+                        }
+
+                        this.showInterviewModal = false;
+                        this.isSubmitted = true;
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    } catch (error) {
+                        alert('Có lỗi xảy ra khi gửi hồ sơ, vui lòng thử lại!');
+                        console.error(error);
+                    } finally {
+                        this.isSubmitting = false;
+                    }
+                },
+
+                resetForm() {
+                    this.isSubmitted = false;
+                    this.showInterviewModal = false;
+                    this.form = {
+                        fullName: '',
+                        phone: '',
+                        dob: '',
+                        gender: 'Nữ',
+                        address: '',
+                        position: 'Nhân viên Pha chế (Barista)',
+                        experienceLevel: 'Kinh nghiệm pha chế dưới 1 năm',
+                        experienceDetail: '',
+                        workType: 'Full-time (Toàn thời gian)',
+                        preferredShifts: ['Ca Sáng (06:00 - 14:00)'],
+                        expectedSalary: '',
+                        startDate: todayStr,
+                        note: '',
+                        confirmed: false,
+                        readyForInterview: 'Sẵn sàng phỏng vấn trực tiếp'
+                    };
+                }
+            };
+        }
+    </script>
+</body>
+</html>

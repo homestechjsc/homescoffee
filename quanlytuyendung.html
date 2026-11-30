@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quản Lý Tuyển Dụng - NEXA Coffee | Game | Tech</title>
+
+    <link rel="icon" type="image/jpeg" href="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase SDK (v8) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <!-- SheetJS Export Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #07090e;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(0, 168, 232, 0.10) 0%, transparent 40%),
+                radial-gradient(circle at 90% 15%, rgba(247, 148, 29, 0.08) 0%, transparent 40%);
+        }
+        .cyber-grid {
+            background-size: 32px 32px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        }
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+    </style>
+</head>
+<body class="text-slate-200 antialiased min-h-screen flex flex-col cyber-grid selection:bg-[#00a8e8] selection:text-white" x-data="hrManagerApp()" x-init="init()">
+
+    <!-- ================= 1. MÀN HÌNH ĐĂNG NHẬP QUẢN LÝ ================= -->
+    <div x-show="!currentUser" class="fixed inset-0 z-50 flex items-center justify-center bg-[#07090e]/95 backdrop-blur-md p-4">
+        <div class="bg-[#0f141f] w-full max-w-xs rounded-3xl p-6 shadow-2xl border border-slate-800 space-y-5">
+            <div class="text-center space-y-2">
+                <img src="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg" alt="NEXA" class="h-20 mx-auto rounded-2xl border border-slate-800 p-1 bg-[#07090e]">
+                <h2 class="font-extrabold text-base text-white uppercase tracking-wide">Quản Trị Tuyển Dụng</h2>
+                <p class="text-xs text-slate-400">Đăng nhập bằng tài khoản Quản lý</p>
+            </div>
+
+            <form @submit.prevent="login()" class="space-y-3.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-400 uppercase mb-1">Tài khoản</label>
+                    <input type="text" x-model="loginForm.username" placeholder="Nhập tài khoản (admin)..." required class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold focus:outline-none focus:border-[#00a8e8]">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-400 uppercase mb-1">Mã PIN</label>
+                    <input type="password" maxlength="6" x-model="loginForm.pin" placeholder="Nhập mã PIN..." required class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700 rounded-xl text-white font-mono tracking-widest focus:outline-none focus:border-[#00a8e8]">
+                </div>
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-[#00a8e8] to-[#f7941d] hover:brightness-110 text-slate-950 rounded-xl font-black uppercase tracking-wider shadow-lg transition">
+                    Đăng Nhập Hệ Thống
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= 2. HEADER QUẢN TRỊ ================= -->
+    <header class="bg-[#090c13]/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur-md">
+        <div class="h-1 bg-gradient-to-r from-[#00a8e8] via-white to-[#f7941d]"></div>
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <img src="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg" alt="NEXA" class="h-11 w-auto rounded-xl border border-slate-800 bg-[#07090e] p-0.5">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-sm sm:text-base text-white uppercase tracking-wide">Quản Lý Hồ Sơ Ứng Tuyển</h1>
+                        <span class="hidden sm:inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#00a8e8]/15 text-[#00a8e8] border border-[#00a8e8]/30">NEXA HR</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400" x-text="currentUser ? ('Xin chào, ' + currentUser.name + ' (' + currentUser.role + ')') : ''"></p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 text-xs">
+                <a href="tuyendung.html" target="_blank" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-[#00a8e8] border border-slate-700 rounded-xl font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-up-right-from-square text-[11px]"></i> <span class="hidden sm:inline">Trang Ứng Tuyển</span>
+                </a>
+                <button type="button" @click="exportExcel()" class="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 rounded-xl font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-file-excel"></i> <span class="hidden sm:inline">Xuất Excel</span>
+                </button>
+                <button type="button" @click="logout()" class="px-3 py-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/40 rounded-xl font-bold flex items-center gap-1.5 transition" title="Đăng xuất">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= 3. NỘI DUNG QUẢN LÝ CHÍNH ================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 space-y-4 pb-12">
+
+        <!-- 4 THẺ THỐNG KÊ TỔNG QUAN -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- Tổng hồ sơ -->
+            <div @click="filterStatus = 'all'" class="cursor-pointer bg-[#0f141f] hover:border-slate-600 border border-slate-800 p-4 rounded-2xl transition flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-bold text-slate-400 uppercase">Tổng Hồ Sơ</p>
+                    <p class="text-2xl font-black text-white mt-1" x-text="candidatesList.length"></p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-slate-800 text-slate-300 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+            </div>
+
+            <!-- Hồ sơ mới -->
+            <div @click="filterStatus = 'new'" class="cursor-pointer bg-[#0f141f] hover:border-[#00a8e8]/60 border border-slate-800 p-4 rounded-2xl transition flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-bold text-[#00a8e8] uppercase">Hồ Sơ Mới</p>
+                    <p class="text-2xl font-black text-[#00a8e8] mt-1" x-text="candidatesList.filter(c => (c.status || 'new') === 'new').length"></p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-[#00a8e8]/15 text-[#00a8e8] border border-[#00a8e8]/30 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+            </div>
+
+            <!-- Hẹn phỏng vấn -->
+            <div @click="filterStatus = 'interview'" class="cursor-pointer bg-[#0f141f] hover:border-[#f7941d]/60 border border-slate-800 p-4 rounded-2xl transition flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-bold text-[#f7941d] uppercase">Hẹn Phỏng Vấn</p>
+                    <p class="text-2xl font-black text-[#f7941d] mt-1" x-text="candidatesList.filter(c => c.status === 'interview').length"></p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-[#f7941d]/15 text-[#f7941d] border border-[#f7941d]/30 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+            </div>
+
+            <!-- Đã tuyển -->
+            <div @click="filterStatus = 'hired'" class="cursor-pointer bg-[#0f141f] hover:border-emerald-500/60 border border-slate-800 p-4 rounded-2xl transition flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-bold text-emerald-400 uppercase">Đã Nhận Việc</p>
+                    <p class="text-2xl font-black text-emerald-400 mt-1" x-text="candidatesList.filter(c => c.status === 'hired').length"></p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- THANH BỘ LỌC & TÌM KIẾM -->
+        <div class="bg-[#0f141f] p-3.5 rounded-2xl border border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="relative">
+                <input type="text" x-model="searchKeyword" placeholder="Tìm tên ứng viên, SĐT, địa chỉ..." class="w-full pl-9 pr-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#00a8e8]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-500"></i>
+            </div>
+
+            <div>
+                <select x-model="filterPosition" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold focus:outline-none focus:border-[#00a8e8]">
+                    <option value="all">Tất cả vị trí ứng tuyển</option>
+                    <option value="Nhân viên Pha chế (Barista)">Nhân viên Pha chế (Barista)</option>
+                    <option value="Nhân viên Phục vụ">Nhân viên Phục vụ</option>
+                    <option value="Nhân viên Thu ngân">Nhân viên Thu ngân</option>
+                    <option value="Quản lý / Giám sát ca">Quản lý / Giám sát ca</option>
+                    <option value="Tạp vụ / Bếp bánh">Tạp vụ / Bếp bánh</option>
+                </select>
+            </div>
+
+            <div>
+                <select x-model="filterStatus" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold focus:outline-none focus:border-[#00a8e8]">
+                    <option value="all">Tất cả trạng thái hồ sơ</option>
+                    <option value="new">Hồ sơ mới chờ duyệt</option>
+                    <option value="interview">Đã hẹn phỏng vấn</option>
+                    <option value="hired">Đã nhận việc (Trúng tuyển)</option>
+                    <option value="rejected">Từ chối / Không phù hợp</option>
+                </select>
+            </div>
+
+            <div class="flex gap-2">
+                <select x-model="filterInterviewReady" class="flex-1 px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold focus:outline-none focus:border-[#00a8e8]">
+                    <option value="all">Phỏng vấn trực tiếp: Tất cả</option>
+                    <option value="ready">Sẵn sàng PV trực tiếp</option>
+                    <option value="schedule">Cần hẹn lịch</option>
+                </select>
+                <button type="button" @click="resetFilters()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold transition" title="Đặt lại bộ lọc">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- DANH SÁCH HỒ SƠ ỨNG VIÊN -->
+        <div class="bg-[#0f141f] rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+            
+            <!-- Hiển thị dạng Bảng trên Desktop -->
+            <div class="hidden md:block overflow-x-auto custom-scroll">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-[#090c13] text-slate-400 uppercase font-bold border-b border-slate-800">
+                        <tr>
+                            <th class="p-3.5">Ứng Viên</th>
+                            <th class="p-3.5">Vị Trí & Kinh Nghiệm</th>
+                            <th class="p-3.5">Ca Đăng Ký & Lương</th>
+                            <th class="p-3.5 text-center">PV Trực Tiếp</th>
+                            <th class="p-3.5 text-center">Trạng Thái</th>
+                            <th class="p-3.5 text-right w-40">Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/80">
+                        <template x-if="filteredCandidates.length === 0">
+                            <tr>
+                                <td colspan="6" class="p-12 text-center text-slate-500">
+                                    <i class="fa-solid fa-folder-open text-3xl mb-2 block text-slate-700"></i>
+                                    Không tìm thấy hồ sơ ứng tuyển nào phù hợp.
+                                </td>
+                            </tr>
+                        </template>
+
+                        <template x-for="c in filteredCandidates" :key="c.id">
+                            <tr class="hover:bg-slate-800/40 transition">
+                                <!-- Ứng viên -->
+                                <td class="p-3.5">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#00a8e8]/20 to-[#f7941d]/20 border border-slate-700 flex items-center justify-center font-black text-white text-sm flex-shrink-0"
+                                             x-text="(c.fullName || 'U').charAt(0).toUpperCase()"></div>
+                                        <div>
+                                            <p class="font-extrabold text-white text-sm" x-text="c.fullName"></p>
+                                            <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                                                <span class="font-mono text-[#00a8e8] font-bold" x-text="c.phone"></span>
+                                                <span>•</span>
+                                                <span x-text="c.gender + (c.dob ? ' (' + c.dob + ')' : '')"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <!-- Vị trí & Kinh nghiệm -->
+                                <td class="p-3.5">
+                                    <span class="font-bold text-white block" x-text="c.position"></span>
+                                    <span class="inline-block mt-1 px-2 py-0.5 rounded bg-[#f7941d]/15 text-[#f7941d] border border-[#f7941d]/30 text-[10px] font-bold" x-text="c.experienceLevel"></span>
+                                </td>
+
+                                <!-- Ca & Lương -->
+                                <td class="p-3.5">
+                                    <p class="font-semibold text-slate-300" x-text="c.workType"></p>
+                                    <p class="text-[11px] text-emerald-400 font-bold mt-0.5" x-text="'Lương: ' + (c.expectedSalary || 'Thỏa thuận')"></p>
+                                    <p class="text-[10px] text-slate-500 mt-0.5" x-text="'Nộp lúc: ' + (c.submittedAt ? new Date(c.submittedAt).toLocaleString('vi-VN') : '---')"></p>
+                                </td>
+
+                                <!-- Sẵn sàng PV trực tiếp -->
+                                <td class="p-3.5 text-center">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold"
+                                          :class="(c.readyForInterview || '').includes('Sẵn sàng') ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'"
+                                          x-text="(c.readyForInterview || '').includes('Sẵn sàng') ? 'Sẵn sàng PV' : 'Cần hẹn lịch'"></span>
+                                </td>
+
+                                <!-- Trạng thái xử lý -->
+                                <td class="p-3.5 text-center">
+                                    <select @change="updateStatus(c.id, $event.target.value)" :value="c.status || 'new'"
+                                            class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold border focus:outline-none cursor-pointer"
+                                            :class="{
+                                                'bg-[#00a8e8]/15 text-[#00a8e8] border-[#00a8e8]/40': (c.status || 'new') === 'new',
+                                                'bg-[#f7941d]/15 text-[#f7941d] border-[#f7941d]/40': c.status === 'interview',
+                                                'bg-emerald-500/15 text-emerald-400 border-emerald-500/40': c.status === 'hired',
+                                                'bg-rose-500/15 text-rose-400 border-rose-500/40': c.status === 'rejected'
+                                            }">
+                                        <option value="new" class="bg-[#0f141f] text-white">🔵 Hồ sơ mới</option>
+                                        <option value="interview" class="bg-[#0f141f] text-white">🟠 Hẹn phỏng vấn</option>
+                                        <option value="hired" class="bg-[#0f141f] text-white">🟢 Đã nhận việc</option>
+                                        <option value="rejected" class="bg-[#0f141f] text-white">🔴 Từ chối</option>
+                                    </select>
+                                </td>
+
+                                <!-- Thao tác -->
+                                <td class="p-3.5 text-right space-x-1 whitespace-nowrap">
+                                    <button type="button" @click="openDetailModal(c)" class="px-2.5 py-1.5 bg-[#00a8e8]/20 hover:bg-[#00a8e8] text-[#00a8e8] hover:text-slate-950 rounded-lg font-bold transition" title="Xem chi tiết hồ sơ">
+                                        <i class="fa-solid fa-eye"></i> Chi tiết
+                                    </button>
+                                    <a :href="'tel:' + c.phone" class="inline-flex items-center justify-center w-7 h-7 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 rounded-lg transition" title="Gọi điện">
+                                        <i class="fa-solid fa-phone text-[11px]"></i>
+                                    </a>
+                                    <button type="button" @click="deleteCandidate(c)" class="w-7 h-7 bg-rose-500/15 hover:bg-rose-600 text-rose-400 hover:text-white rounded-lg transition" title="Xóa hồ sơ">
+                                        <i class="fa-solid fa-trash text-[11px]"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Hiển thị dạng Thẻ (Cards) trên Điện thoại -->
+            <div class="md:hidden divide-y divide-slate-800">
+                <template x-if="filteredCandidates.length === 0">
+                    <div class="p-10 text-center text-slate-500 text-xs">
+                        Không có hồ sơ ứng tuyển nào phù hợp.
+                    </div>
+                </template>
+
+                <template x-for="c in filteredCandidates" :key="c.id">
+                    <div class="p-4 space-y-2.5 text-xs">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <h3 class="font-extrabold text-sm text-white" x-text="c.fullName"></h3>
+                                <p class="text-[#00a8e8] font-mono font-bold mt-0.5" x-text="c.phone + ' • ' + c.gender"></p>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold"
+                                  :class="{
+                                      'bg-[#00a8e8]/15 text-[#00a8e8] border border-[#00a8e8]/40': (c.status || 'new') === 'new',
+                                      'bg-[#f7941d]/15 text-[#f7941d] border border-[#f7941d]/40': c.status === 'interview',
+                                      'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40': c.status === 'hired',
+                                      'bg-rose-500/15 text-rose-400 border border-rose-500/40': c.status === 'rejected'
+                                  }"
+                                  x-text="getStatusLabel(c.status)"></span>
+                        </div>
+
+                        <div class="flex flex-wrap gap-1.5">
+                            <span class="px-2 py-0.5 rounded bg-slate-800 text-white font-bold text-[10px]" x-text="c.position"></span>
+                            <span class="px-2 py-0.5 rounded bg-[#f7941d]/15 text-[#f7941d] font-bold text-[10px]" x-text="c.experienceLevel"></span>
+                        </div>
+
+                        <div class="flex justify-between items-center pt-1.5 border-t border-slate-800/80">
+                            <span class="text-[10px] text-slate-500" x-text="c.submittedAt ? new Date(c.submittedAt).toLocaleDateString('vi-VN') : ''"></span>
+                            <div class="flex gap-1.5">
+                                <a :href="'tel:' + c.phone" class="px-2.5 py-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg font-bold">
+                                    <i class="fa-solid fa-phone mr-1"></i> Gọi
+                                </a>
+                                <button type="button" @click="openDetailModal(c)" class="px-3 py-1.5 bg-[#00a8e8] text-slate-950 rounded-lg font-extrabold">
+                                    Xem & Duyệt
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ================= 4. MODAL XEM CHI TIẾT & XỬ LÝ HỒ SƠ ================= -->
+    <div x-show="showDetailModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3" style="display: none;">
+        <div class="bg-[#0f141f] w-full max-w-lg rounded-3xl border border-slate-700 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            
+            <!-- Header Modal -->
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex justify-between items-center bg-[#090c13]">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-[#00a8e8]/15 border border-[#00a8e8]/40 text-[#00a8e8] flex items-center justify-center font-black text-base"
+                         x-text="(selectedCandidate?.fullName || 'U').charAt(0).toUpperCase()"></div>
+                    <div>
+                        <h3 class="font-extrabold text-sm sm:text-base text-white" x-text="selectedCandidate?.fullName"></h3>
+                        <p class="text-[11px] text-[#00a8e8] font-bold" x-text="selectedCandidate?.position"></p>
+                    </div>
+                </div>
+                <button type="button" @click="showDetailModal = false" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Nội dung chi tiết -->
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4 text-xs">
+                
+                <!-- Cụm liên hệ nhanh -->
+                <div class="grid grid-cols-2 gap-2">
+                    <a :href="'tel:' + selectedCandidate?.phone" class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-phone"></i> Gọi <span x-text="selectedCandidate?.phone"></span>
+                    </a>
+                    <a :href="'https://zalo.me/' + (selectedCandidate?.phone || '').replace(/[^0-9]/g, '')" target="_blank" class="py-2.5 px-3 bg-[#00a8e8] hover:brightness-110 text-slate-950 rounded-xl font-extrabold flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-comment-dots"></i> Nhắn Zalo
+                    </a>
+                </div>
+
+                <!-- Bảng thông tin chi tiết -->
+                <div class="bg-[#07090e] rounded-2xl p-3.5 border border-slate-800 space-y-2.5">
+                    <div class="flex justify-between border-b border-slate-800/80 pb-2">
+                        <span class="text-slate-400">Ngày sinh / Giới tính:</span>
+                        <strong class="text-white" x-text="(selectedCandidate?.dob || '---') + ' • ' + (selectedCandidate?.gender || '---')"></strong>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-800/80 pb-2">
+                        <span class="text-slate-400">Chỗ ở hiện tại:</span>
+                        <strong class="text-white text-right max-w-[60%]" x-text="selectedCandidate?.address || '---'"></strong>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-800/80 pb-2">
+                        <span class="text-slate-400">Kinh nghiệm:</span>
+                        <strong class="text-[#f7941d]" x-text="selectedCandidate?.experienceLevel"></strong>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-800/80 pb-2">
+                        <span class="text-slate-400">Hình thức làm việc:</span>
+                        <strong class="text-white" x-text="selectedCandidate?.workType"></strong>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-800/80 pb-2">
+                        <span class="text-slate-400">Mức lương mong muốn:</span>
+                        <strong class="text-emerald-400" x-text="selectedCandidate?.expectedSalary || 'Thỏa thuận'"></strong>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-800/80 pb-2">
+                        <span class="text-slate-400">Ngày có thể nhận việc:</span>
+                        <strong class="text-white" x-text="selectedCandidate?.startDate || 'Ngay lập tức'"></strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Phỏng vấn trực tiếp:</span>
+                        <strong :class="(selectedCandidate?.readyForInterview || '').includes('Sẵn sàng') ? 'text-emerald-400' : 'text-amber-400'"
+                                x-text="selectedCandidate?.readyForInterview || 'Sẵn sàng phỏng vấn trực tiếp'"></strong>
+                    </div>
+                </div>
+
+                <!-- Ca đăng ký -->
+                <div class="space-y-1.5">
+                    <span class="font-bold text-slate-400 block">Ca làm việc đăng ký:</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="sh in (selectedCandidate?.preferredShifts || [])" :key="sh">
+                            <span class="px-2.5 py-1 rounded-lg bg-[#00a8e8]/15 border border-[#00a8e8]/30 text-[#00a8e8] font-bold text-[11px]" x-text="sh"></span>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Mô tả kinh nghiệm & Lời nhắn -->
+                <div class="bg-[#07090e] rounded-2xl p-3.5 border border-slate-800 space-y-2">
+                    <div>
+                        <span class="text-slate-400 font-bold block mb-0.5">Mô tả kinh nghiệm & Kỹ năng:</span>
+                        <p class="text-slate-200 leading-relaxed" x-text="selectedCandidate?.experienceDetail || 'Không có mô tả thêm.'"></p>
+                    </div>
+                    <template x-if="selectedCandidate?.note">
+                        <div class="pt-2 border-t border-slate-800">
+                            <span class="text-slate-400 font-bold block mb-0.5">Lời nhắn của ứng viên:</span>
+                            <p class="text-amber-300 italic" x-text="selectedCandidate?.note"></p>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Ghi chú đánh giá của Quản lý & Chuyển trạng thái -->
+                <div class="bg-slate-900/90 rounded-2xl p-3.5 border border-slate-700 space-y-3">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Trạng thái tuyển dụng:</label>
+                        <select x-model="editForm.status" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-bold focus:outline-none focus:border-[#00a8e8]">
+                            <option value="new">🔵 Hồ sơ mới chờ duyệt</option>
+                            <option value="interview">🟠 Đã hẹn phỏng vấn</option>
+                            <option value="hired">🟢 Đã nhận việc (Trúng tuyển)</option>
+                            <option value="rejected">🔴 Từ chối / Không phù hợp</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Ghi chú phỏng vấn / Đánh giá nội bộ:</label>
+                        <textarea rows="2" x-model="editForm.hrNote" placeholder="VD: Hẹn 9h sáng mai phỏng vấn, tác phong nhanh nhẹn..." class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-[#00a8e8]"></textarea>
+                    </div>
+
+                    <!-- Nút chuyển nhanh thành nhân viên chính thức trên POS -->
+                    <template x-if="editForm.status === 'hired' && !selectedCandidate?.convertedToStaff">
+                        <button type="button" @click="convertToStaff()" class="w-full py-2.5 bg-[#f7941d]/20 hover:bg-[#f7941d]/30 text-[#f7941d] border border-[#f7941d]/50 rounded-xl font-extrabold flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-user-plus"></i> Tạo Tài Khoản Nhân Viên POS Ngay
+                        </button>
+                    </template>
+                    <template x-if="selectedCandidate?.convertedToStaff">
+                        <div class="p-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-center text-emerald-400 font-bold">
+                            <i class="fa-solid fa-check-circle mr-1"></i> Đã tạo tài khoản nhân viên trên POS
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="p-4 border-t border-slate-800 bg-[#090c13] flex gap-2">
+                <button type="button" @click="showDetailModal = false" class="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition">Đóng</button>
+                <button type="button" @click="saveCandidateEvaluation()" class="flex-1 py-2.5 bg-gradient-to-r from-[#00a8e8] to-emerald-500 text-slate-950 rounded-xl text-xs font-black uppercase shadow-lg transition">
+                    Lưu Đánh Giá
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= SCRIPT XỬ LÝ FIREBASE ================= -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCjolGY6uh5pY7CHIc0ON6m8qNSz5xJDXM",
+            authDomain: "dbcoffee-bbeaf.firebaseapp.com",
+            databaseURL: "https://dbcoffee-bbeaf-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "dbcoffee-bbeaf",
+            storageBucket: "dbcoffee-bbeaf.firebasestorage.app",
+            messagingSenderId: "118275632803",
+            appId: "1:118275632803:web:459762b6ace8d1c25ed916",
+            measurementId: "G-MHVZ55R50Y"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+
+        function hrManagerApp() {
+            return {
+                currentUser: JSON.parse(localStorage.getItem('cukcuk_user') || localStorage.getItem('cukcuk_mobile_user') || 'null'),
+                loginForm: { username: '', pin: '' },
+                staffList: [],
+                candidatesList: [],
+
+                // Bộ lọc
+                searchKeyword: '',
+                filterPosition: 'all',
+                filterStatus: 'all',
+                filterInterviewReady: 'all',
+
+                // Modal chi tiết
+                showDetailModal: false,
+                selectedCandidate: null,
+                editForm: { status: 'new', hrNote: '' },
+
+                init() {
+                    db.ref('staff').on('value', snap => {
+                        const d = snap.val();
+                        this.staffList = d ? Object.keys(d).map(k => ({ id: k, ...d[k] })) : [];
+                    });
+
+                    db.ref('candidates').on('value', snap => {
+                        const d = snap.val();
+                        const list = d ? Object.keys(d).map(k => ({ id: k, ...d[k] })) : [];
+                        this.candidatesList = list.sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
+                    });
+                },
+
+                login() {
+                    const u = (this.loginForm.username || '').trim().toLowerCase();
+                    const p = String(this.loginForm.pin || '').trim();
+
+                    if (u === 'admin' && p === '1234') {
+                        this.currentUser = { id: 'admin', name: 'Quản Trị Viên', role: 'Quản lý', username: 'admin' };
+                        localStorage.setItem('cukcuk_user', JSON.stringify(this.currentUser));
+                        this.loginForm = { username: '', pin: '' };
+                        return;
+                    }
+
+                    const staff = this.staffList.find(s => 
+                        String(s.username || '').trim().toLowerCase() === u && 
+                        String(s.pin || '').trim() === p &&
+                        s.role === 'Quản lý'
+                    );
+
+                    if (staff) {
+                        this.currentUser = { id: staff.id, name: staff.name, role: staff.role, username: staff.username };
+                        localStorage.setItem('cukcuk_user', JSON.stringify(this.currentUser));
+                        this.loginForm = { username: '', pin: '' };
+                    } else {
+                        alert('Tài khoản không đúng hoặc không có quyền Quản lý!');
+                    }
+                },
+
+                logout() {
+                    if (!confirm('Bạn muốn đăng xuất khỏi trang Quản lý tuyển dụng?')) return;
+                    this.currentUser = null;
+                    localStorage.removeItem('cukcuk_user');
+                },
+
+                get filteredCandidates() {
+                    return this.candidatesList.filter(c => {
+                        const st = c.status || 'new';
+                        if (this.filterStatus !== 'all' && st !== this.filterStatus) return false;
+                        if (this.filterPosition !== 'all' && c.position !== this.filterPosition) return false;
+                        
+                        if (this.filterInterviewReady === 'ready' && !(c.readyForInterview || '').includes('Sẵn sàng')) return false;
+                        if (this.filterInterviewReady === 'schedule' && (c.readyForInterview || '').includes('Sẵn sàng')) return false;
+
+                        if (this.searchKeyword.trim() !== '') {
+                            const kw = this.searchKeyword.toLowerCase().trim();
+                            const matchName = (c.fullName || '').toLowerCase().includes(kw);
+                            const matchPhone = (c.phone || '').toLowerCase().includes(kw);
+                            const matchAddr = (c.address || '').toLowerCase().includes(kw);
+                            if (!matchName && !matchPhone && !matchAddr) return false;
+                        }
+                        return true;
+                    });
+                },
+
+                resetFilters() {
+                    this.searchKeyword = '';
+                    this.filterPosition = 'all';
+                    this.filterStatus = 'all';
+                    this.filterInterviewReady = 'all';
+                },
+
+                getStatusLabel(status) {
+                    const map = {
+                        'new': 'Hồ sơ mới',
+                        'interview': 'Hẹn phỏng vấn',
+                        'hired': 'Đã nhận việc',
+                        'rejected': 'Từ chối'
+                    };
+                    return map[status || 'new'] || 'Hồ sơ mới';
+                },
+
+                updateStatus(id, newStatus) {
+                    db.ref('candidates/' + id).update({ status: newStatus });
+                },
+
+                openDetailModal(candidate) {
+                    this.selectedCandidate = { ...candidate };
+                    this.editForm = {
+                        status: candidate.status || 'new',
+                        hrNote: candidate.hrNote || ''
+                    };
+                    this.showDetailModal = true;
+                },
+
+                saveCandidateEvaluation() {
+                    if (!this.selectedCandidate) return;
+                    db.ref('candidates/' + this.selectedCandidate.id).update({
+                        status: this.editForm.status,
+                        hrNote: this.editForm.hrNote.trim(),
+                        updatedAt: new Date().toISOString()
+                    });
+                    alert('Đã lưu cập nhật hồ sơ ứng viên!');
+                    this.showDetailModal = false;
+                },
+
+                convertToStaff() {
+                    if (!this.selectedCandidate) return;
+                    const c = this.selectedCandidate;
+                    const defaultUsername = (c.phone || 'nv' + Date.now()).replace(/[^0-9a-zA-Z]/g, '');
+                    
+                    let posRole = 'Phục vụ';
+                    if ((c.position || '').includes('Thu ngân')) posRole = 'Thu ngân';
+                    else if ((c.position || '').includes('Pha chế')) posRole = 'Pha chế';
+                    else if ((c.position || '').includes('Quản lý')) posRole = 'Quản lý';
+
+                    if (!confirm(`Tạo tài khoản nhân viên POS cho "${c.fullName}"?\n- Tài khoản: ${defaultUsername}\n- Mã PIN mặc định: 1234\n- Vai trò: ${posRole}`)) return;
+
+                    db.ref('staff').push({
+                        name: c.fullName,
+                        phone: c.phone || '',
+                        username: defaultUsername,
+                        pin: '1234',
+                        role: posRole
+                    });
+
+                    db.ref('candidates/' + c.id).update({
+                        status: 'hired',
+                        convertedToStaff: true
+                    });
+
+                    this.selectedCandidate.convertedToStaff = true;
+                    alert(`Đã tạo tài khoản nhân viên thành công!\nTài khoản: ${defaultUsername} | PIN: 1234`);
+                },
+
+                deleteCandidate(candidate) {
+                    if (!confirm(`Xóa vĩnh viễn hồ sơ của ứng viên "${candidate.fullName}"?`)) return;
+                    db.ref('candidates/' + candidate.id).remove();
+                },
+
+                exportExcel() {
+                    if (this.filteredCandidates.length === 0) {
+                        alert('Không có dữ liệu để xuất Excel!');
+                        return;
+                    }
+                    const rows = this.filteredCandidates.map((c, i) => ({
+                        'STT': i + 1,
+                        'Họ và tên': c.fullName || '',
+                        'Số điện thoại': c.phone || '',
+                        'Ngày sinh': c.dob || '',
+                        'Giới tính': c.gender || '',
+                        'Địa chỉ': c.address || '',
+                        'Vị trí ứng tuyển': c.position || '',
+                        'Kinh nghiệm': c.experienceLevel || '',
+                        'Mô tả kinh nghiệm': c.experienceDetail || '',
+                        'Hình thức': c.workType || '',
+                        'Ca đăng ký': (c.preferredShifts || []).join(', '),
+                        'Lương mong muốn': c.expectedSalary || 'Thỏa thuận',
+                        'PV trực tiếp': c.readyForInterview || '',
+                        'Trạng thái': this.getStatusLabel(c.status),
+                        'Ghi chú HR': c.hrNote || '',
+                        'Ngày nộp': c.submittedAt ? new Date(c.submittedAt).toLocaleString('vi-VN') : ''
+                    }));
+
+                    const ws = XLSX.utils.json_to_sheet(rows);
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'UngVien_NEXA');
+                    XLSX.writeFile(wb, `DanhSach_UngVien_NEXA_${new Date().toISOString().slice(0, 10)}.xlsx`);
+                }
+            };
+        }
+    </script>
+</body>
+</html>
