@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chấm Công & Tính Lương - NEXA Coffee | Game | Tech</title>
+
+    <link rel="icon" type="image/jpeg" href="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase SDK (v8) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <!-- SheetJS Export Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #07090e;
+            background-image: 
+                radial-gradient(circle at 12% 10%, rgba(0, 168, 232, 0.11) 0%, transparent 40%),
+                radial-gradient(circle at 88% 18%, rgba(247, 148, 29, 0.09) 0%, transparent 40%);
+        }
+        .cyber-grid {
+            background-size: 32px 32px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        }
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        input[type="month"]::-webkit-calendar-picker-indicator,
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="text-slate-200 antialiased min-h-screen flex flex-col cyber-grid selection:bg-[#00a8e8] selection:text-white" x-data="attendanceApp()" x-init="init()">
+
+    <!-- ================= 1. MÀN HÌNH ĐĂNG NHẬP ================= -->
+    <div x-show="!currentUser" class="fixed inset-0 z-50 flex items-center justify-center bg-[#07090e]/95 backdrop-blur-md p-4">
+        <div class="bg-[#0f141f] w-full max-w-xs rounded-3xl p-6 shadow-2xl border border-slate-800 space-y-5">
+            <div class="text-center space-y-2">
+                <img src="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg" alt="NEXA" class="h-20 mx-auto rounded-2xl border border-slate-800 p-1 bg-[#07090e]">
+                <h2 class="font-extrabold text-base text-white uppercase tracking-wide">Chấm Công & Tính Lương</h2>
+                <p class="text-xs text-slate-400">Đăng nhập tài khoản Nhân viên / Quản lý</p>
+            </div>
+
+            <form @submit.prevent="login()" class="space-y-3.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-400 uppercase mb-1">Tài khoản</label>
+                    <input type="text" x-model="loginForm.username" placeholder="Tên đăng nhập (admin)..." required class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold focus:outline-none focus:border-[#00a8e8]">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-400 uppercase mb-1">Mã PIN</label>
+                    <input type="password" maxlength="6" x-model="loginForm.pin" placeholder="Mã PIN..." required class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700 rounded-xl text-white font-mono tracking-widest focus:outline-none focus:border-[#00a8e8]">
+                </div>
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-[#00a8e8] to-[#f7941d] hover:brightness-110 text-slate-950 rounded-xl font-black uppercase tracking-wider shadow-lg transition">
+                    Đăng Nhập
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= 2. HEADER QUẢN TRỊ CHẤM CÔNG ================= -->
+    <header class="bg-[#090c13]/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur-md">
+        <div class="h-1 bg-gradient-to-r from-[#00a8e8] via-white to-[#f7941d]"></div>
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <img src="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg" alt="NEXA" class="h-11 w-auto rounded-xl border border-slate-800 bg-[#07090e] p-0.5">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-extrabold text-sm sm:text-base text-white uppercase tracking-wide">Chấm Công & Lương Thưởng</h1>
+                        <span class="hidden sm:inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#f7941d]/15 text-[#f7941d] border border-[#f7941d]/30">NEXA HRM</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400" x-text="currentUser ? (currentUser.name + ' • ' + currentUser.role) : ''"></p>
+                </div>
+            </div>
+
+            <!-- Thanh điều hướng Tab & Nút thao tác -->
+            <div class="flex items-center gap-2 text-xs">
+                <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800 font-bold">
+                    <button type="button" @click="activeTab = 'checkin'" 
+                            :class="activeTab === 'checkin' ? 'bg-[#00a8e8] text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
+                            class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-fingerprint"></i> <span class="hidden sm:inline">Chấm Công & Kéo Ca</span>
+                    </button>
+                    <button type="button" @click="activeTab = 'payroll'" 
+                            :class="activeTab === 'payroll' ? 'bg-[#f7941d] text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
+                            class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-sack-dollar"></i> <span class="hidden sm:inline">Bảng Lương & Thưởng</span>
+                    </button>
+                    <template x-if="isManager">
+                        <button type="button" @click="activeTab = 'config'" 
+                                :class="activeTab === 'config' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
+                                class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-sliders"></i> <span class="hidden sm:inline">Mức Lương & Ca</span>
+                        </button>
+                    </template>
+                </div>
+
+                <button type="button" @click="logout()" class="px-3 py-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/40 rounded-xl font-bold transition" title="Đăng xuất">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= 3. NỘI DUNG CHÍNH ================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 space-y-5 pb-14">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: CHẤM CÔNG HÀNG NGÀY & KÉO CA                       -->
+        <!-- ========================================================= -->
+        <div x-show="activeTab === 'checkin'" class="space-y-5">
+
+            <!-- KHỐI BẤM CHẤM CÔNG NHANH (CHECK-IN / CHECK-OUT / KÉO CA) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                
+                <!-- Cột Trái: Bảng điều khiển bấm giờ vào/ra ca -->
+                <div class="lg:col-span-5 bg-[#0f141f] border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div>
+                            <h2 class="font-extrabold text-sm text-white uppercase flex items-center gap-2">
+                                <i class="fa-solid fa-clock text-[#00a8e8]"></i> Ghi Nhận Giờ Làm Việc
+                            </h2>
+                            <p class="text-[11px] text-slate-400 mt-0.5" x-text="currentTimeDisplay"></p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-extrabold animate-pulse">
+                            LIVE
+                        </span>
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+                        <!-- Quản lý có thể chấm công hộ bất kỳ nhân viên nào, Nhân viên thì chấm cho chính mình -->
+                        <div>
+                            <label class="block font-bold text-slate-400 mb-1">Nhân viên chấm công (*)</label>
+                            <template x-if="isManager">
+                                <select x-model="checkinForm.staffId" class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700 rounded-xl text-white font-bold focus:outline-none focus:border-[#00a8e8]">
+                                    <template x-for="st in allAssignableStaff" :key="st.id">
+                                        <option :value="st.id" x-text="st.name + ' (' + (st.role || 'Nhân viên') + ')'"></option>
+                                    </template>
+                                </select>
+                            </template>
+                            <template x-if="!isManager">
+                                <div class="px-3.5 py-2.5 bg-[#07090e] border border-slate-800 rounded-xl font-extrabold text-[#00a8e8]" x-text="currentUser?.name"></div>
+                            </template>
+                        </div>
+
+                        <!-- Chọn Ca làm việc -->
+                        <div>
+                            <label class="block font-bold text-slate-400 mb-1">Ca làm việc (*)</label>
+                            <select x-model="checkinForm.shiftName" class="w-full px-3.5 py-2.5 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold focus:outline-none focus:border-[#00a8e8]">
+                                <template x-for="sh in shiftTemplates" :key="sh.name">
+                                    <option :value="sh.name" x-text="sh.name + ' (' + sh.start + ' - ' + sh.end + ')'"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <!-- Bật/Tắt Kéo Ca (Làm thêm giờ / Đứng thay ca) -->
+                        <div class="p-3 rounded-2xl border transition"
+                             :class="checkinForm.isOvertime ? 'bg-[#f7941d]/15 border-[#f7941d]/50' : 'bg-[#07090e] border-slate-800'">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-xl bg-[#f7941d]/20 text-[#f7941d] flex items-center justify-center">
+                                        <i class="fa-solid fa-fire-flame-curved"></i>
+                                    </div>
+                                    <div>
+                                        <span class="font-extrabold text-white block">Đánh dấu Kéo Ca / Tăng Ca</span>
+                                        <span class="text-[10px] text-slate-400" x-text="'Nhân hệ số lương x' + salaryConfig.overtimeMultiplier + ' cho giờ kéo ca'"></span>
+                                    </div>
+                                </div>
+                                <input type="checkbox" x-model="checkinForm.isOvertime" class="w-5 h-5 rounded accent-[#f7941d] cursor-pointer">
+                            </label>
+
+                            <!-- Nếu là kéo ca, cho phép nhập lý do / người được kéo ca hộ -->
+                            <template x-if="checkinForm.isOvertime">
+                                <div class="mt-2.5 pt-2.5 border-t border-[#f7941d]/20 space-y-2">
+                                    <input type="text" x-model="checkinForm.overtimeReason" placeholder="VD: Kéo ca chiều thay bạn Lan / Quán đông khách..." 
+                                           class="w-full px-3 py-2 bg-[#07090e] border border-[#f7941d]/40 rounded-xl text-white placeholder-slate-500 text-xs focus:outline-none">
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Nút Bấm Vào Ca & Bổ sung công thủ công -->
+                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                            <button type="button" @click="handleCheckIn()" 
+                                    class="py-3 bg-gradient-to-r from-[#00a8e8] to-emerald-500 hover:brightness-110 text-slate-950 rounded-xl font-black uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-1.5"
+                                    :class="!isManager ? 'col-span-2' : ''">
+                                <i class="fa-solid fa-right-to-bracket"></i> Vào Ca Ngay
+                            </button>
+
+                            <template x-if="isManager">
+                                <button type="button" @click="openManualLogModal()" 
+                                        class="py-3 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 rounded-xl font-bold flex items-center justify-center gap-1.5 transition">
+                                    <i class="fa-solid fa-calendar-plus text-[#f7941d]"></i> Nhập Công Bù
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cột Phải: Danh sách nhân viên ĐANG TRONG CA (Chưa Checkout) -->
+                <div class="lg:col-span-7 bg-[#0f141f] border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col justify-between space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div>
+                            <h2 class="font-extrabold text-sm text-white uppercase flex items-center gap-2">
+                                <i class="fa-solid fa-user-clock text-[#f7941d]"></i> Nhân Sự Đang Làm Việc Trong Ca
+                            </h2>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Bấm "Tan Ca" hoặc "Kéo Tiếp Ca" khi kết thúc giờ làm</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-[#00a8e8]/15 text-[#00a8e8] border border-[#00a8e8]/30 text-xs font-extrabold"
+                              x-text="activeSessions.length + ' đang trực'"></span>
+                    </div>
+
+                    <div class="flex-1 space-y-2.5 max-h-72 overflow-y-auto custom-scroll pr-1">
+                        <template x-if="activeSessions.length === 0">
+                            <div class="text-center py-12 text-slate-500 text-xs border border-dashed border-slate-800 rounded-2xl">
+                                <i class="fa-solid fa-mug-hot text-2xl text-slate-700 mb-1.5 block"></i>
+                                Hiện chưa có nhân viên nào đang bấm giờ vào ca.
+                            </div>
+                        </template>
+
+                        <template x-for="sess in activeSessions" :key="sess.id">
+                            <div class="bg-[#07090e] border border-slate-800 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                                        <h4 class="font-extrabold text-sm text-white" x-text="sess.staffName"></h4>
+                                        <span class="px-2 py-0.5 rounded bg-slate-800 text-[#00a8e8] text-[10px] font-bold" x-text="sess.shiftName"></span>
+                                        <template x-if="sess.isOvertime">
+                                            <span class="px-2 py-0.5 rounded bg-[#f7941d]/20 text-[#f7941d] border border-[#f7941d]/40 text-[10px] font-black">
+                                                <i class="fa-solid fa-fire mr-0.5"></i> KÉO CA
+                                            </span>
+                                        </template>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400">
+                                        Vào ca lúc: <strong class="text-white font-mono" x-text="formatTimeOnly(sess.checkIn)"></strong>
+                                        <span class="mx-1.5">•</span>
+                                        Đã làm: <strong class="text-emerald-400" x-text="calcLiveDuration(sess.checkIn)"></strong>
+                                    </p>
+                                    <template x-if="sess.overtimeReason">
+                                        <p class="text-[10px] text-[#f7941d] italic" x-text="'Ghi chú kéo ca: ' + sess.overtimeReason"></p>
+                                    </template>
+                                </div>
+
+                                <!-- Nút thao tác kết thúc ca / chuyển sang kéo ca -->
+                                <div class="flex items-center gap-2 text-xs">
+                                    <template x-if="!sess.isOvertime">
+                                        <button type="button" @click="extendToOvertime(sess)" 
+                                                class="px-3 py-2 bg-[#f7941d]/15 hover:bg-[#f7941d]/25 text-[#f7941d] border border-[#f7941d]/40 rounded-xl font-bold transition flex items-center gap-1"
+                                                title="Chuyển trạng thái sang Kéo ca tăng giờ">
+                                            <i class="fa-solid fa-plus"></i> Kéo Ca
+                                        </button>
+                                    </template>
+                                    <button type="button" @click="handleCheckOut(sess)" 
+                                            class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-extrabold shadow transition flex items-center gap-1">
+                                        <i class="fa-solid fa-right-from-bracket"></i> Tan Ca
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BẢNG LỊCH SỬ CHẤM CÔNG CHI TIẾT TRONG THÁNG -->
+            <div class="bg-[#0f141f] border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-800 pb-3">
+                    <div>
+                        <h3 class="font-extrabold text-sm text-white uppercase">Nhật Ký Chấm Công & Kéo Ca</h3>
+                        <p class="text-[11px] text-slate-400">Quản lý giờ công chuẩn và giờ kéo ca từng ngày</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <input type="month" x-model="selectedMonth" class="px-3 py-1.5 bg-[#07090e] border border-slate-700 rounded-xl text-white font-bold focus:outline-none focus:border-[#00a8e8]">
+                        
+                        <template x-if="isManager">
+                            <select x-model="filterStaffId" class="px-3 py-1.5 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold focus:outline-none focus:border-[#00a8e8]">
+                                <option value="all">Tất cả nhân viên</option>
+                                <template x-for="st in allAssignableStaff" :key="st.id">
+                                    <option :value="st.id" x-text="st.name"></option>
+                                </template>
+                            </select>
+                        </template>
+
+                        <select x-model="filterLogType" class="px-3 py-1.5 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold focus:outline-none focus:border-[#00a8e8]">
+                            <option value="all">Tất cả loại ca</option>
+                            <option value="normal">Ca thường</option>
+                            <option value="overtime">Chỉ ca Kéo Ca (OT)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto custom-scroll">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="bg-[#090c13] text-slate-400 uppercase font-bold border-b border-slate-800">
+                            <tr>
+                                <th class="p-3">Ngày</th>
+                                <th class="p-3">Nhân Viên</th>
+                                <th class="p-3">Ca Làm Việc</th>
+                                <th class="p-3 text-center">Vào / Ra</th>
+                                <th class="p-3 text-center">Tổng Giờ</th>
+                                <th class="p-3 text-center">Loại Công</th>
+                                <th class="p-3 text-right">Thành Tiền</th>
+                                <th class="p-3 text-right w-24" x-show="isManager">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/80">
+                            <template x-if="filteredLogs.length === 0">
+                                <tr>
+                                    <td colspan="8" class="p-10 text-center text-slate-500">
+                                        Chưa có dữ liệu chấm công trong tháng <span x-text="selectedMonth"></span>.
+                                    </td>
+                                </tr>
+                            </template>
+
+                            <template x-for="log in filteredLogs" :key="log.id">
+                                <tr class="hover:bg-slate-800/40 transition">
+                                    <td class="p-3 font-mono text-slate-300 font-semibold" x-text="formatDateVN(log.date)"></td>
+                                    <td class="p-3 font-extrabold text-white" x-text="log.staffName"></td>
+                                    <td class="p-3">
+                                        <span class="text-slate-300 font-semibold" x-text="log.shiftName"></span>
+                                        <template x-if="log.overtimeReason">
+                                            <span class="block text-[10px] text-[#f7941d] italic" x-text="log.overtimeReason"></span>
+                                        </template>
+                                    </td>
+                                    <td class="p-3 text-center font-mono text-slate-300">
+                                        <span x-text="formatTimeOnly(log.checkIn)"></span>
+                                        <span class="text-slate-600 mx-1">&rarr;</span>
+                                        <span x-text="log.checkOut ? formatTimeOnly(log.checkOut) : 'Đang trực'"></span>
+                                    </td>
+                                    <td class="p-3 text-center font-black text-[#00a8e8]" x-text="(Number(log.hours) || 0).toFixed(2) + 'h'"></td>
+                                    <td class="p-3 text-center">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold"
+                                              :class="log.isOvertime ? 'bg-[#f7941d]/20 text-[#f7941d] border border-[#f7941d]/40' : 'bg-slate-800 text-slate-300'"
+                                              x-text="log.isOvertime ? ('KÉO CA (x' + (log.multiplier || salaryConfig.overtimeMultiplier) + ')') : 'Ca chuẩn'"></span>
+                                    </td>
+                                    <td class="p-3 text-right font-black text-emerald-400" x-text="Math.round(Number(log.earnedAmount) || 0).toLocaleString() + 'đ'"></td>
+                                    <td class="p-3 text-right space-x-1 whitespace-nowrap" x-show="isManager">
+                                        <button type="button" @click="openEditLogModal(log)" class="p-1.5 bg-blue-500/15 hover:bg-[#00a8e8] text-[#00a8e8] hover:text-slate-950 rounded-lg transition" title="Sửa giờ công">
+                                            <i class="fa-solid fa-pen text-[11px]"></i>
+                                        </button>
+                                        <button type="button" @click="deleteLog(log.id)" class="p-1.5 bg-rose-500/15 hover:bg-rose-600 text-rose-400 hover:text-white rounded-lg transition" title="Xóa dòng công">
+                                            <i class="fa-solid fa-trash text-[11px]"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: BẢNG TỔNG HỢP LƯƠNG, THƯỞNG & PHẠT THÁNG           -->
+        <!-- ========================================================= -->
+        <div x-show="activeTab === 'payroll'" class="space-y-5">
+
+            <!-- CHỈ HIỂN THỊ 4 THẺ TỔNG HỢP PHÍA TRÊN ĐỐI VỚI TÀI KHOẢN QUẢN LÝ -->
+            <div x-show="isManager" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-[#0f141f] border border-slate-800 p-4 rounded-2xl">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase">Tổng Giờ Công Chuẩn</p>
+                    <p class="text-2xl font-black text-white mt-1" x-text="payrollSummary.reduce((s, r) => s + r.normalHours, 0).toFixed(1) + 'h'"></p>
+                </div>
+                <div class="bg-[#0f141f] border border-slate-800 p-4 rounded-2xl">
+                    <p class="text-[11px] font-bold text-[#f7941d] uppercase">Tổng Giờ Kéo Ca (OT)</p>
+                    <p class="text-2xl font-black text-[#f7941d] mt-1" x-text="payrollSummary.reduce((s, r) => s + r.overtimeHours, 0).toFixed(1) + 'h'"></p>
+                </div>
+                <div class="bg-[#0f141f] border border-slate-800 p-4 rounded-2xl">
+                    <p class="text-[11px] font-bold text-[#00a8e8] uppercase">Tổng Thưởng & Phụ Cấp</p>
+                    <p class="text-2xl font-black text-[#00a8e8] mt-1" x-text="payrollSummary.reduce((s, r) => s + r.totalBonus, 0).toLocaleString() + 'đ'"></p>
+                </div>
+                <div class="bg-gradient-to-br from-[#0f141f] to-emerald-950/40 border border-emerald-500/40 p-4 rounded-2xl">
+                    <p class="text-[11px] font-bold text-emerald-400 uppercase">Tổng Quỹ Lương Thực Trả</p>
+                    <p class="text-2xl font-black text-emerald-400 mt-1" x-text="Math.round(payrollSummary.reduce((s, r) => s + r.netSalary, 0)).toLocaleString() + 'đ'"></p>
+                </div>
+            </div>
+
+            <!-- Thanh công cụ Bảng lương -->
+            <div class="bg-[#0f141f] border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-800 pb-3">
+                    <div class="flex items-center gap-3">
+                        <h3 class="font-extrabold text-sm text-white uppercase" x-text="isManager ? 'Bảng Lương Tháng' : 'Bảng Lương Cá Nhân'"></h3>
+                        <input type="month" x-model="selectedMonth" class="px-3 py-1.5 bg-[#07090e] border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:border-[#00a8e8]">
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <template x-if="isManager">
+                            <button type="button" @click="openBonusModal()" class="px-3.5 py-2 bg-[#f7941d] hover:brightness-110 text-slate-950 rounded-xl font-extrabold flex items-center gap-1.5 shadow transition">
+                                <i class="fa-solid fa-gift"></i> + Thêm Thưởng / Phạt / Ứng
+                            </button>
+                        </template>
+                        <button type="button" @click="exportPayrollExcel()" class="px-3.5 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/40 rounded-xl font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-excel"></i> Xuất Excel Bảng Lương
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bảng chi tiết lương từng nhân viên -->
+                <div class="overflow-x-auto custom-scroll">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="bg-[#090c13] text-slate-400 uppercase font-bold border-b border-slate-800">
+                            <tr>
+                                <th class="p-3">Nhân Viên</th>
+                                <th class="p-3 text-right">Đơn Giá / Giờ</th>
+                                <th class="p-3 text-center">Giờ Chuẩn</th>
+                                <th class="p-3 text-center">Giờ Kéo Ca</th>
+                                <th class="p-3 text-right">Lương Giờ Công</th>
+                                <th class="p-3 text-right text-[#00a8e8]">Thưởng / PC</th>
+                                <th class="p-3 text-right text-rose-400">Phạt / Ứng</th>
+                                <th class="p-3 text-right text-emerald-400 font-black">Thực Lĩnh</th>
+                                <th class="p-3 text-center w-24">Phiếu Lương</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/80">
+                            <template x-for="row in visiblePayrollSummary" :key="row.staffId">
+                                <tr class="hover:bg-slate-800/40 transition">
+                                    <td class="p-3">
+                                        <p class="font-extrabold text-white" x-text="row.staffName"></p>
+                                        <span class="text-[10px] text-slate-400" x-text="row.role"></span>
+                                    </td>
+                                    <td class="p-3 text-right font-mono text-slate-300" x-text="row.hourlyRate.toLocaleString() + 'đ'"></td>
+                                    <td class="p-3 text-center font-bold text-white" x-text="row.normalHours.toFixed(1) + 'h'"></td>
+                                    <td class="p-3 text-center font-bold text-[#f7941d]" x-text="row.overtimeHours.toFixed(1) + 'h'"></td>
+                                    <td class="p-3 text-right font-bold text-slate-200" x-text="Math.round(row.baseEarned).toLocaleString() + 'đ'"></td>
+                                    <td class="p-3 text-right font-bold text-[#00a8e8]" x-text="'+' + row.totalBonus.toLocaleString() + 'đ'"></td>
+                                    <td class="p-3 text-right font-bold text-rose-400" x-text="'-' + row.totalDeduction.toLocaleString() + 'đ'"></td>
+                                    <td class="p-3 text-right font-black text-sm text-emerald-400" x-text="Math.round(row.netSalary).toLocaleString() + 'đ'"></td>
+                                    <td class="p-3 text-center">
+                                        <button type="button" @click="openPayslipModal(row)" class="px-2.5 py-1.5 bg-[#00a8e8]/20 hover:bg-[#00a8e8] text-[#00a8e8] hover:text-slate-950 rounded-lg font-bold transition">
+                                            <i class="fa-solid fa-receipt"></i> Chi tiết
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Danh sách các khoản Thưởng / Phụ cấp / Phạt / Tạm ứng trong tháng -->
+                <div class="pt-4 border-t border-slate-800 space-y-2.5">
+                    <h4 class="font-extrabold text-xs uppercase text-slate-300">Chi Tiết Các Khoản Thưởng, Phụ Cấp, Phạt & Tạm Ứng Trong Tháng</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                        <template x-if="filteredBonuses.length === 0">
+                            <p class="text-slate-500 col-span-full py-4 text-center border border-dashed border-slate-800 rounded-2xl">
+                                Chưa có khoản thưởng / phạt / tạm ứng nào trong tháng <span x-text="selectedMonth"></span>.
+                            </p>
+                        </template>
+
+                        <template x-for="b in filteredBonuses" :key="b.id">
+                            <div class="bg-[#07090e] border border-slate-800 p-3 rounded-2xl flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase"
+                                              :class="b.type === 'bonus' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'"
+                                              x-text="b.type === 'bonus' ? 'Thưởng / PC' : 'Phạt / Ứng'"></span>
+                                        <strong class="text-white truncate" x-text="b.staffName"></strong>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 truncate mt-1" x-text="b.reason"></p>
+                                    <span class="text-[10px] text-slate-500 font-mono" x-text="formatDateVN(b.date)"></span>
+                                </div>
+                                <div class="text-right flex flex-col items-end gap-1 flex-shrink-0">
+                                    <span class="font-black text-sm" :class="b.type === 'bonus' ? 'text-emerald-400' : 'text-rose-400'"
+                                          x-text="(b.type === 'bonus' ? '+' : '-') + Number(b.amount || 0).toLocaleString() + 'đ'"></span>
+                                    <template x-if="isManager">
+                                        <button type="button" @click="deleteBonus(b.id)" class="text-slate-500 hover:text-rose-500 text-[11px]">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: CẤU HÌNH MỨC LƯƠNG GIỜ & CA LÀM VIỆC (QUẢN LÝ)     -->
+        <!-- ========================================================= -->
+        <div x-show="activeTab === 'config' && isManager" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            
+            <!-- Cột 1: Cấu hình hệ số kéo ca & đơn giá lương từng nhân viên -->
+            <div class="lg:col-span-7 bg-[#0f141f] border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <div>
+                        <h3 class="font-extrabold text-sm text-white uppercase">Đơn Giá Lương & Hệ Số Kéo Ca</h3>
+                        <p class="text-[11px] text-slate-400">Thiết lập lương theo giờ cho từng nhân viên</p>
+                    </div>
+                    <button type="button" @click="saveSalaryConfig()" class="px-4 py-2 bg-gradient-to-r from-[#00a8e8] to-emerald-500 text-slate-950 rounded-xl text-xs font-black shadow transition">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> Lưu Cấu Hình
+                    </button>
+                </div>
+
+                <!-- Hệ số kéo ca chung -->
+                <div class="bg-[#07090e] p-4 rounded-2xl border border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Hệ số nhân lương Kéo Ca (OT)</label>
+                        <input type="number" step="0.1" min="1" x-model.number="salaryConfig.overtimeMultiplier" class="w-full px-3 py-2 bg-[#0f141f] border border-slate-700 rounded-xl text-[#f7941d] font-black">
+                        <span class="text-[10px] text-slate-500">VD: 1.5 = nhân 150% lương giờ khi kéo ca</span>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Lương giờ mặc định (VNĐ/giờ)</label>
+                        <input type="number" step="1000" x-model.number="salaryConfig.defaultHourlyRate" class="w-full px-3 py-2 bg-[#0f141f] border border-slate-700 rounded-xl text-[#00a8e8] font-black">
+                        <span class="text-[10px] text-slate-500">Áp dụng nếu nhân viên chưa cài mức riêng</span>
+                    </div>
+                </div>
+
+                <!-- Bảng lương giờ từng nhân viên -->
+                <div class="space-y-2 text-xs">
+                    <p class="font-bold text-slate-400 uppercase text-[11px]">Mức lương giờ riêng từng nhân viên:</p>
+                    <template x-for="st in allAssignableStaff" :key="st.id">
+                        <div class="bg-[#07090e] border border-slate-800 p-3 rounded-2xl flex items-center justify-between gap-3">
+                            <div>
+                                <p class="font-extrabold text-white" x-text="st.name"></p>
+                                <span class="text-[10px] text-slate-400" x-text="st.role || 'Nhân viên'"></span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="number" step="1000" 
+                                       :value="salaryConfig.staffRates[st.id] || salaryConfig.defaultHourlyRate"
+                                       @input="salaryConfig.staffRates[st.id] = Number($event.target.value)"
+                                       class="w-32 px-3 py-1.5 bg-[#0f141f] border border-slate-700 rounded-xl text-right font-black text-emerald-400 focus:outline-none focus:border-[#00a8e8]">
+                                <span class="text-slate-400 font-bold">đ/giờ</span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Cột 2: Cấu hình khung giờ các ca làm việc -->
+            <div class="lg:col-span-5 bg-[#0f141f] border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+                <div class="border-b border-slate-800 pb-3">
+                    <h3 class="font-extrabold text-sm text-white uppercase">Khung Giờ Ca Làm Việc</h3>
+                    <p class="text-[11px] text-slate-400">Các ca hiển thị khi nhân viên bấm chấm công</p>
+                </div>
+
+                <div class="space-y-2.5 text-xs">
+                    <template x-for="(sh, idx) in shiftTemplates" :key="idx">
+                        <div class="bg-[#07090e] border border-slate-800 p-3 rounded-2xl space-y-2">
+                            <div class="flex justify-between items-center">
+                                <input type="text" x-model="sh.name" class="bg-transparent font-extrabold text-white focus:outline-none border-b border-transparent focus:border-[#00a8e8]">
+                                <button type="button" @click="shiftTemplates.splice(idx, 1)" class="text-slate-500 hover:text-rose-500 text-xs">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <span class="text-[10px] text-slate-500 block">Giờ vào:</span>
+                                    <input type="time" x-model="sh.start" class="w-full px-2.5 py-1 bg-[#0f141f] border border-slate-700 rounded-lg text-white font-mono">
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-500 block">Giờ ra:</span>
+                                    <input type="time" x-model="sh.end" class="w-full px-2.5 py-1 bg-[#0f141f] border border-slate-700 rounded-lg text-white font-mono">
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <button type="button" @click="shiftTemplates.push({ name: 'Ca Mới', start: '08:00', end: '16:00' })" 
+                            class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-[#00a8e8] rounded-xl font-bold transition">
+                        + Thêm Khung Ca Mới
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ================= 4. CÁC MODAL HỆ THỐNG ================= -->
+
+    <!-- MODAL NHẬP CÔNG BÙ / SỬA GIỜ CÔNG (DÀNH CHO QUẢN LÝ) -->
+    <div x-show="showLogModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" style="display: none;">
+        <div class="bg-[#0f141f] w-full max-w-md rounded-3xl p-5 border border-slate-700 shadow-2xl space-y-4 text-xs">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                <h3 class="font-extrabold text-sm text-white" x-text="isEditingLog ? 'Chỉnh Sửa Dòng Chấm Công' : 'Nhập Công Bù / Kéo Ca Thủ Công'"></h3>
+                <button type="button" @click="showLogModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Nhân viên (*)</label>
+                    <select x-model="logForm.staffId" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-bold">
+                        <template x-for="st in allAssignableStaff" :key="st.id">
+                            <option :value="st.id" x-text="st.name"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Ngày làm việc (*)</label>
+                        <input type="date" x-model="logForm.date" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Tên ca</label>
+                        <select x-model="logForm.shiftName" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold">
+                            <template x-for="sh in shiftTemplates" :key="sh.name">
+                                <option :value="sh.name" x-text="sh.name"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Giờ vào (*)</label>
+                        <input type="time" x-model="logForm.startTime" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Giờ tan ca (*)</label>
+                        <input type="time" x-model="logForm.endTime" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-mono">
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2.5 p-3 bg-[#07090e] border border-slate-800 rounded-xl cursor-pointer">
+                    <input type="checkbox" x-model="logForm.isOvertime" class="w-4 h-4 rounded accent-[#f7941d]">
+                    <span class="font-bold text-[#f7941d]">Tính là Kéo Ca / Tăng Ca (Nhân hệ số lương)</span>
+                </label>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Ghi chú / Lý do kéo ca</label>
+                    <input type="text" x-model="logForm.overtimeReason" placeholder="VD: Kéo ca tối thay bạn A..." class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white">
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2 border-t border-slate-800">
+                <button type="button" @click="showLogModal = false" class="flex-1 py-2.5 bg-slate-800 text-slate-300 rounded-xl font-bold">Hủy</button>
+                <button type="button" @click="saveManualLog()" class="flex-1 py-2.5 bg-gradient-to-r from-[#00a8e8] to-emerald-500 text-slate-950 rounded-xl font-black">Lưu Dữ Liệu Công</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL THÊM THƯỞNG / PHỤ CẤP / PHẠT / TẠM ỨNG -->
+    <div x-show="showBonusModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" style="display: none;">
+        <div class="bg-[#0f141f] w-full max-w-md rounded-3xl p-5 border border-slate-700 shadow-2xl space-y-4 text-xs">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                <h3 class="font-extrabold text-sm text-white">Thêm Khoản Thưởng / Phụ Cấp / Phạt / Ứng</h3>
+                <button type="button" @click="showBonusModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" @click="bonusForm.type = 'bonus'" 
+                            :class="bonusForm.type === 'bonus' ? 'bg-emerald-500 text-slate-950 font-black' : 'bg-[#07090e] text-slate-400 border border-slate-800'"
+                            class="py-2.5 rounded-xl transition">
+                        + Thưởng / Phụ Cấp
+                    </button>
+                    <button type="button" @click="bonusForm.type = 'deduction'" 
+                            :class="bonusForm.type === 'deduction' ? 'bg-rose-500 text-white font-black' : 'bg-[#07090e] text-slate-400 border border-slate-800'"
+                            class="py-2.5 rounded-xl transition">
+                        - Phạt / Tạm Ứng
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Nhân viên (*)</label>
+                    <select x-model="bonusForm.staffId" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-bold">
+                        <template x-for="st in allAssignableStaff" :key="st.id">
+                            <option :value="st.id" x-text="st.name"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Số tiền (VNĐ) (*)</label>
+                        <input type="number" step="10000" x-model.number="bonusForm.amount" placeholder="VD: 200000" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-[#f7941d] font-black">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Ngày áp dụng</label>
+                        <input type="date" x-model="bonusForm.date" class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white font-semibold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Nội dung / Lý do (*)</label>
+                    <input type="text" x-model="bonusForm.reason" placeholder="VD: Thưởng chuyên cần tháng, Thưởng doanh thu, Ứng lương..." class="w-full px-3 py-2 bg-[#07090e] border border-slate-700 rounded-xl text-white">
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2 border-t border-slate-800">
+                <button type="button" @click="showBonusModal = false" class="flex-1 py-2.5 bg-slate-800 text-slate-300 rounded-xl font-bold">Hủy</button>
+                <button type="button" @click="saveBonus()" class="flex-1 py-2.5 bg-gradient-to-r from-[#00a8e8] to-[#f7941d] text-slate-950 rounded-xl font-black">Xác Nhận Lưu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PHIẾU LƯƠNG CHI TIẾT TỪNG NHÂN VIÊN -->
+    <div x-show="showPayslipModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" style="display: none;">
+        <div class="bg-[#0f141f] w-full max-w-sm rounded-3xl p-5 border border-slate-700 shadow-2xl space-y-4 text-xs">
+            <div class="text-center border-b border-slate-800 pb-3">
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#00a8e8]">NEXA COFFEE | GAME | TECH</span>
+                <h3 class="font-black text-base text-white mt-0.5">PHIẾU LƯƠNG THÁNG <span x-text="selectedMonth"></span></h3>
+                <p class="text-slate-400 mt-0.5">Nhân viên: <strong class="text-white" x-text="selectedPayslip?.staffName"></strong></p>
+            </div>
+
+            <div class="bg-[#07090e] rounded-2xl p-3.5 border border-slate-800 space-y-2">
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Mức lương giờ:</span>
+                    <strong class="text-white" x-text="(selectedPayslip?.hourlyRate || 0).toLocaleString() + 'đ/giờ'"></strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Giờ công chuẩn (<span x-text="(selectedPayslip?.normalHours || 0).toFixed(1) + 'h'"></span>):</span>
+                    <strong class="text-white" x-text="Math.round(selectedPayslip?.normalEarned || 0).toLocaleString() + 'đ'"></strong>
+                </div>
+                <div class="flex justify-between text-[#f7941d]">
+                    <span>Giờ kéo ca OT (<span x-text="(selectedPayslip?.overtimeHours || 0).toFixed(1) + 'h'"></span>):</span>
+                    <strong x-text="'+' + Math.round(selectedPayslip?.overtimeEarned || 0).toLocaleString() + 'đ'"></strong>
+                </div>
+                <div class="flex justify-between text-[#00a8e8]">
+                    <span>Thưởng & Phụ cấp:</span>
+                    <strong x-text="'+' + (selectedPayslip?.totalBonus || 0).toLocaleString() + 'đ'"></strong>
+                </div>
+                <div class="flex justify-between text-rose-400">
+                    <span>Phạt & Tạm ứng:</span>
+                    <strong x-text="'-' + (selectedPayslip?.totalDeduction || 0).toLocaleString() + 'đ'"></strong>
+                </div>
+                <div class="flex justify-between items-center text-sm font-black border-t border-slate-800 pt-2 text-emerald-400">
+                    <span>THỰC LĨNH:</span>
+                    <span class="text-lg" x-text="Math.round(selectedPayslip?.netSalary || 0).toLocaleString() + 'đ'"></span>
+                </div>
+            </div>
+
+            <button type="button" @click="showPayslipModal = false" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold transition">
+                Đóng Phiếu Lương
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= SCRIPT XỬ LÝ FIREBASE & TÍNH LƯƠNG ================= -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCjolGY6uh5pY7CHIc0ON6m8qNSz5xJDXM",
+            authDomain: "dbcoffee-bbeaf.firebaseapp.com",
+            databaseURL: "https://dbcoffee-bbeaf-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "dbcoffee-bbeaf",
+            storageBucket: "dbcoffee-bbeaf.firebasestorage.app",
+            messagingSenderId: "118275632803",
+            appId: "1:118275632803:web:459762b6ace8d1c25ed916",
+            measurementId: "G-MHVZ55R50Y"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+
+        function attendanceApp() {
+            const todayStr = new Date().toLocaleDateString('en-CA');
+            const currentMonthStr = todayStr.slice(0, 7);
+
+            return {
+                currentUser: JSON.parse(localStorage.getItem('cukcuk_user') || localStorage.getItem('cukcuk_mobile_user') || 'null'),
+                loginForm: { username: '', pin: '' },
+                activeTab: 'checkin',
+                currentTimeDisplay: '',
+
+                staffList: [],
+                attendanceLogs: [],
+                bonusesList: [],
+
+                selectedMonth: currentMonthStr,
+                filterStaffId: 'all',
+                filterLogType: 'all',
+
+                // Cấu hình lương & ca mặc định
+                salaryConfig: {
+                    defaultHourlyRate: 22000,
+                    overtimeMultiplier: 1.5,
+                    staffRates: {}
+                },
+                shiftTemplates: [
+                    { name: 'Ca Sáng', start: '06:00', end: '14:00' },
+                    { name: 'Ca Chiều', start: '14:00', end: '22:00' },
+                    { name: 'Ca Tối / Kéo Ca', start: '18:00', end: '23:00' }
+                ],
+
+                // Form bấm chấm công nhanh
+                checkinForm: {
+                    staffId: '',
+                    shiftName: 'Ca Sáng',
+                    isOvertime: false,
+                    overtimeReason: ''
+                },
+
+                // Modal nhập/sửa công thủ công
+                showLogModal: false,
+                isEditingLog: false,
+                logForm: {
+                    id: null,
+                    staffId: '',
+                    date: todayStr,
+                    shiftName: 'Ca Sáng',
+                    startTime: '06:00',
+                    endTime: '14:00',
+                    isOvertime: false,
+                    overtimeReason: ''
+                },
+
+                // Modal thưởng / phạt / ứng
+                showBonusModal: false,
+                bonusForm: {
+                    staffId: '',
+                    type: 'bonus',
+                    amount: 100000,
+                    date: todayStr,
+                    reason: ''
+                },
+
+                // Modal phiếu lương chi tiết
+                showPayslipModal: false,
+                selectedPayslip: null,
+
+                init() {
+                    this.updateClock();
+                    setInterval(() => this.updateClock(), 1000);
+
+                    db.ref('staff').on('value', snap => {
+                        const d = snap.val();
+                        this.staffList = d ? Object.keys(d).map(k => ({ id: k, ...d[k] })) : [];
+                        if (!this.checkinForm.staffId && this.allAssignableStaff.length > 0) {
+                            this.checkinForm.staffId = this.currentUser ? this.currentUser.id : this.allAssignableStaff[0].id;
+                        }
+                    });
+
+                    db.ref('attendance').on('value', snap => {
+                        const d = snap.val();
+                        const list = d ? Object.keys(d).map(k => ({ id: k, ...d[k] })) : [];
+                        this.attendanceLogs = list.sort((a, b) => new Date(b.checkIn || 0) - new Date(a.checkIn || 0));
+                    });
+
+                    db.ref('salaryBonuses').on('value', snap => {
+                        const d = snap.val();
+                        const list = d ? Object.keys(d).map(k => ({ id: k, ...d[k] })) : [];
+                        this.bonusesList = list.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+                    });
+
+                    db.ref('settings/salary').on('value', snap => {
+                        const d = snap.val();
+                        if (d) {
+                            this.salaryConfig = {
+                                defaultHourlyRate: Number(d.defaultHourlyRate) || 22000,
+                                overtimeMultiplier: Number(d.overtimeMultiplier) || 1.5,
+                                staffRates: d.staffRates || {}
+                            };
+                            if (Array.isArray(d.shiftTemplates) && d.shiftTemplates.length > 0) {
+                                this.shiftTemplates = d.shiftTemplates;
+                            }
+                        }
+                    });
+                },
+
+                updateClock() {
+                    const now = new Date();
+                    this.currentTimeDisplay = now.toLocaleString('vi-VN', {
+                        weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric',
+                        hour: '2-digit', minute: '2-digit', second: '2-digit'
+                    });
+                },
+
+                get isManager() {
+                    if (!this.currentUser) return false;
+                    return this.currentUser.role === 'Quản lý' || this.currentUser.username === 'admin';
+                },
+
+                get allAssignableStaff() {
+                    const list = [...this.staffList];
+                    if (!list.some(s => s.id === 'admin')) {
+                        list.unshift({ id: 'admin', name: 'Quản Trị Viên', role: 'Quản lý', username: 'admin' });
+                    }
+                    return list;
+                },
+
+                login() {
+                    const u = (this.loginForm.username || '').trim().toLowerCase();
+                    const p = String(this.loginForm.pin || '').trim();
+
+                    if (u === 'admin' && p === '1234') {
+                        this.currentUser = { id: 'admin', name: 'Quản Trị Viên', role: 'Quản lý', username: 'admin' };
+                        localStorage.setItem('cukcuk_user', JSON.stringify(this.currentUser));
+                        this.checkinForm.staffId = 'admin';
+                        this.loginForm = { username: '', pin: '' };
+                        return;
+                    }
+
+                    const staff = this.staffList.find(s =>
+                        String(s.username || '').trim().toLowerCase() === u &&
+                        String(s.pin || '').trim() === p
+                    );
+
+                    if (staff) {
+                        this.currentUser = { id: staff.id, name: staff.name, role: staff.role || 'Nhân viên', username: staff.username };
+                        localStorage.setItem('cukcuk_user', JSON.stringify(this.currentUser));
+                        this.checkinForm.staffId = staff.id;
+                        this.loginForm = { username: '', pin: '' };
+                    } else {
+                        alert('Tên đăng nhập hoặc mã PIN không đúng!');
+                    }
+                },
+
+                logout() {
+                    if (!confirm('Bạn có muốn đăng xuất?')) return;
+                    this.currentUser = null;
+                    localStorage.removeItem('cukcuk_user');
+                },
+
+                getStaffRate(staffId) {
+                    const custom = this.salaryConfig.staffRates && this.salaryConfig.staffRates[staffId];
+                    return Number(custom) > 0 ? Number(custom) : (Number(this.salaryConfig.defaultHourlyRate) || 22000);
+                },
+
+                // Danh sách nhân viên đang trực (chưa có checkOut)
+                get activeSessions() {
+                    let list = this.attendanceLogs.filter(l => !l.checkOut);
+                    if (!this.isManager && this.currentUser) {
+                        list = list.filter(l => l.staffId === this.currentUser.id);
+                    }
+                    return list;
+                },
+
+                // Bấm Vào Ca
+                handleCheckIn() {
+                    const targetId = this.isManager ? this.checkinForm.staffId : this.currentUser?.id;
+                    const staffObj = this.allAssignableStaff.find(s => s.id === targetId);
+                    if (!staffObj) {
+                        alert('Vui lòng chọn nhân viên!');
+                        return;
+                    }
+
+                    const alreadyActive = this.attendanceLogs.find(l => l.staffId === staffObj.id && !l.checkOut);
+                    if (alreadyActive) {
+                        alert(`Nhân viên "${staffObj.name}" đang trong ${alreadyActive.shiftName} (vào lúc ${this.formatTimeOnly(alreadyActive.checkIn)}). Vui lòng bấm Tan Ca trước khi mở ca mới!`);
+                        return;
+                    }
+
+                    const nowIso = new Date().toISOString();
+                    const dateOnly = new Date().toLocaleDateString('en-CA');
+                    const rate = this.getStaffRate(staffObj.id);
+                    const mult = this.checkinForm.isOvertime ? (Number(this.salaryConfig.overtimeMultiplier) || 1.5) : 1;
+
+                    db.ref('attendance').push({
+                        staffId: staffObj.id,
+                        staffName: staffObj.name,
+                        date: dateOnly,
+                        shiftName: this.checkinForm.shiftName,
+                        checkIn: nowIso,
+                        checkOut: '',
+                        hours: 0,
+                        hourlyRate: rate,
+                        multiplier: mult,
+                        isOvertime: Boolean(this.checkinForm.isOvertime),
+                        overtimeReason: this.checkinForm.isOvertime ? (this.checkinForm.overtimeReason || '').trim() : '',
+                        earnedAmount: 0
+                    });
+
+                    this.checkinForm.isOvertime = false;
+                    this.checkinForm.overtimeReason = '';
+                    alert(`Đã chấm công VÀO CA cho ${staffObj.name}!`);
+                },
+
+                // Chuyển ca đang làm sang chế độ Kéo Ca
+                extendToOvertime(sess) {
+                    const reason = prompt(`Nhập lý do kéo ca cho ${sess.staffName} (VD: Kéo ca tối thay bạn B):`, 'Kéo ca tăng cường');
+                    if (reason === null) return;
+
+                    const now = new Date();
+                    const nowIso = now.toISOString();
+
+                    const startMs = new Date(sess.checkIn).getTime();
+                    const hoursNormal = Math.max(0.05, (now.getTime() - startMs) / 3600000);
+                    const rate = Number(sess.hourlyRate) || this.getStaffRate(sess.staffId);
+                    const earnedNormal = hoursNormal * rate;
+
+                    db.ref('attendance/' + sess.id).update({
+                        checkOut: nowIso,
+                        hours: Number(hoursNormal.toFixed(2)),
+                        earnedAmount: Math.round(earnedNormal)
+                    });
+
+                    const mult = Number(this.salaryConfig.overtimeMultiplier) || 1.5;
+                    db.ref('attendance').push({
+                        staffId: sess.staffId,
+                        staffName: sess.staffName,
+                        date: now.toLocaleDateString('en-CA'),
+                        shiftName: sess.shiftName + ' (Kéo ca)',
+                        checkIn: nowIso,
+                        checkOut: '',
+                        hours: 0,
+                        hourlyRate: rate,
+                        multiplier: mult,
+                        isOvertime: true,
+                        overtimeReason: reason.trim() || 'Kéo ca',
+                        earnedAmount: 0
+                    });
+
+                    alert(`Đã chốt ca chuẩn và bắt đầu tính giờ KÉO CA (x${mult}) cho ${sess.staffName}!`);
+                },
+
+                // Bấm Tan Ca (Check-out)
+                handleCheckOut(sess) {
+                    if (!confirm(`Xác nhận TAN CA cho ${sess.staffName}?`)) return;
+                    const now = new Date();
+                    const startMs = new Date(sess.checkIn).getTime();
+                    const diffHours = Math.max(0.05, (now.getTime() - startMs) / 3600000);
+                    const rate = Number(sess.hourlyRate) || this.getStaffRate(sess.staffId);
+                    const mult = sess.isOvertime ? (Number(sess.multiplier) || Number(this.salaryConfig.overtimeMultiplier) || 1.5) : 1;
+                    const earned = diffHours * rate * mult;
+
+                    db.ref('attendance/' + sess.id).update({
+                        checkOut: now.toISOString(),
+                        hours: Number(diffHours.toFixed(2)),
+                        earnedAmount: Math.round(earned)
+                    });
+
+                    alert(`Đã chốt TAN CA cho ${sess.staffName}!\nTổng thời gian: ${diffHours.toFixed(2)} giờ\nTiền công ca này: ${Math.round(earned).toLocaleString()}đ`);
+                },
+
+                // Nhập công bù / Sửa dòng công
+                openManualLogModal() {
+                    this.isEditingLog = false;
+                    this.logForm = {
+                        id: null,
+                        staffId: this.allAssignableStaff[0]?.id || 'admin',
+                        date: todayStr,
+                        shiftName: this.shiftTemplates[0]?.name || 'Ca Sáng',
+                        startTime: '06:00',
+                        endTime: '14:00',
+                        isOvertime: false,
+                        overtimeReason: ''
+                    };
+                    this.showLogModal = true;
+                },
+
+                openEditLogModal(log) {
+                    this.isEditingLog = true;
+                    const inTime = log.checkIn ? new Date(log.checkIn).toTimeString().slice(0, 5) : '06:00';
+                    const outTime = log.checkOut ? new Date(log.checkOut).toTimeString().slice(0, 5) : '14:00';
+                    this.logForm = {
+                        id: log.id,
+                        staffId: log.staffId,
+                        date: log.date || todayStr,
+                        shiftName: log.shiftName || 'Ca Sáng',
+                        startTime: inTime,
+                        endTime: outTime,
+                        isOvertime: Boolean(log.isOvertime),
+                        overtimeReason: log.overtimeReason || ''
+                    };
+                    this.showLogModal = true;
+                },
+
+                saveManualLog() {
+                    const staffObj = this.allAssignableStaff.find(s => s.id === this.logForm.staffId);
+                    if (!staffObj || !this.logForm.date || !this.logForm.startTime || !this.logForm.endTime) {
+                        alert('Vui lòng nhập đầy đủ thông tin ngày và giờ vào/ra!');
+                        return;
+                    }
+
+                    const startIso = new Date(`${this.logForm.date}T${this.logForm.startTime}:00`).toISOString();
+                    let endDateObj = new Date(`${this.logForm.date}T${this.logForm.endTime}:00`);
+                    if (endDateObj.getTime() <= new Date(startIso).getTime()) {
+                        endDateObj.setDate(endDateObj.getDate() + 1);
+                    }
+                    const endIso = endDateObj.toISOString();
+
+                    const hours = Math.max(0.1, (endDateObj.getTime() - new Date(startIso).getTime()) / 3600000);
+                    const rate = this.getStaffRate(staffObj.id);
+                    const mult = this.logForm.isOvertime ? (Number(this.salaryConfig.overtimeMultiplier) || 1.5) : 1;
+                    const earned = hours * rate * mult;
+
+                    const payload = {
+                        staffId: staffObj.id,
+                        staffName: staffObj.name,
+                        date: this.logForm.date,
+                        shiftName: this.logForm.shiftName,
+                        checkIn: startIso,
+                        checkOut: endIso,
+                        hours: Number(hours.toFixed(2)),
+                        hourlyRate: rate,
+                        multiplier: mult,
+                        isOvertime: Boolean(this.logForm.isOvertime),
+                        overtimeReason: this.logForm.isOvertime ? (this.logForm.overtimeReason || '').trim() : '',
+                        earnedAmount: Math.round(earned)
+                    };
+
+                    if (this.isEditingLog && this.logForm.id) {
+                        db.ref('attendance/' + this.logForm.id).update(payload);
+                    } else {
+                        db.ref('attendance').push(payload);
+                    }
+
+                    this.showLogModal = false;
+                    alert('Đã lưu dữ liệu chấm công thành công!');
+                },
+
+                deleteLog(id) {
+                    if (!confirm('Xóa dòng chấm công này?')) return;
+                    db.ref('attendance/' + id).remove();
+                },
+
+                // Lọc nhật ký chấm công theo tháng & nhân viên
+                get filteredLogs() {
+                    return this.attendanceLogs.filter(l => {
+                        if (this.selectedMonth && !(l.date || '').startsWith(this.selectedMonth)) return false;
+                        if (!this.isManager && this.currentUser && l.staffId !== this.currentUser.id) return false;
+                        if (this.isManager && this.filterStaffId !== 'all' && l.staffId !== this.filterStaffId) return false;
+                        if (this.filterLogType === 'normal' && l.isOvertime) return false;
+                        if (this.filterLogType === 'overtime' && !l.isOvertime) return false;
+                        return true;
+                    });
+                },
+
+                // Lọc thưởng / phạt theo tháng
+                get filteredBonuses() {
+                    return this.bonusesList.filter(b => {
+                        if (this.selectedMonth && !(b.date || '').startsWith(this.selectedMonth)) return false;
+                        if (!this.isManager && this.currentUser && b.staffId !== this.currentUser.id) return false;
+                        return true;
+                    });
+                },
+
+                // Tổng hợp Bảng lương tháng từng nhân viên
+                get payrollSummary() {
+                    return this.allAssignableStaff.map(st => {
+                        const rate = this.getStaffRate(st.id);
+                        const logs = this.attendanceLogs.filter(l =>
+                            l.staffId === st.id &&
+                            l.checkOut &&
+                            (l.date || '').startsWith(this.selectedMonth)
+                        );
+
+                        let normalHours = 0;
+                        let overtimeHours = 0;
+                        let normalEarned = 0;
+                        let overtimeEarned = 0;
+
+                        logs.forEach(l => {
+                            const h = Number(l.hours) || 0;
+                            const amt = Number(l.earnedAmount) || 0;
+                            if (l.isOvertime) {
+                                overtimeHours += h;
+                                overtimeEarned += amt;
+                            } else {
+                                normalHours += h;
+                                normalEarned += amt;
+                            }
+                        });
+
+                        const staffBonuses = this.bonusesList.filter(b =>
+                            b.staffId === st.id && (b.date || '').startsWith(this.selectedMonth)
+                        );
+
+                        const totalBonus = staffBonuses
+                            .filter(b => b.type === 'bonus')
+                            .reduce((s, b) => s + (Number(b.amount) || 0), 0);
+
+                        const totalDeduction = staffBonuses
+                            .filter(b => b.type === 'deduction')
+                            .reduce((s, b) => s + (Number(b.amount) || 0), 0);
+
+                        const baseEarned = normalEarned + overtimeEarned;
+                        const netSalary = Math.max(0, baseEarned + totalBonus - totalDeduction);
+
+                        return {
+                            staffId: st.id,
+                            staffName: st.name,
+                            role: st.role || 'Nhân viên',
+                            hourlyRate: rate,
+                            normalHours,
+                            overtimeHours,
+                            normalEarned,
+                            overtimeEarned,
+                            baseEarned,
+                            totalBonus,
+                            totalDeduction,
+                            netSalary
+                        };
+                    });
+                },
+
+                get visiblePayrollSummary() {
+                    if (this.isManager) return this.payrollSummary;
+                    return this.payrollSummary.filter(r => r.staffId === this.currentUser?.id);
+                },
+
+                // Quản lý Thưởng / Phạt / Tạm ứng
+                openBonusModal() {
+                    this.bonusForm = {
+                        staffId: this.allAssignableStaff[0]?.id || 'admin',
+                        type: 'bonus',
+                        amount: 100000,
+                        date: todayStr,
+                        reason: ''
+                    };
+                    this.showBonusModal = true;
+                },
+
+                saveBonus() {
+                    const staffObj = this.allAssignableStaff.find(s => s.id === this.bonusForm.staffId);
+                    if (!staffObj || !this.bonusForm.amount || Number(this.bonusForm.amount) <= 0) {
+                        alert('Vui lòng chọn nhân viên và nhập số tiền hợp lệ!');
+                        return;
+                    }
+                    if (!this.bonusForm.reason.trim()) {
+                        alert('Vui lòng nhập lý do thưởng / phạt / tạm ứng!');
+                        return;
+                    }
+
+                    db.ref('salaryBonuses').push({
+                        staffId: staffObj.id,
+                        staffName: staffObj.name,
+                        type: this.bonusForm.type,
+                        amount: Number(this.bonusForm.amount),
+                        date: this.bonusForm.date || todayStr,
+                        reason: this.bonusForm.reason.trim()
+                    });
+
+                    this.showBonusModal = false;
+                    alert('Đã ghi nhận vào bảng lương tháng!');
+                },
+
+                deleteBonus(id) {
+                    if (!confirm('Xóa khoản thưởng/phạt này?')) return;
+                    db.ref('salaryBonuses/' + id).remove();
+                },
+
+                openPayslipModal(row) {
+                    this.selectedPayslip = { ...row };
+                    this.showPayslipModal = true;
+                },
+
+                saveSalaryConfig() {
+                    db.ref('settings/salary').set({
+                        defaultHourlyRate: Number(this.salaryConfig.defaultHourlyRate) || 22000,
+                        overtimeMultiplier: Number(this.salaryConfig.overtimeMultiplier) || 1.5,
+                        staffRates: this.salaryConfig.staffRates || {},
+                        shiftTemplates: this.shiftTemplates
+                    });
+                    alert('Đã lưu cấu hình mức lương và ca làm việc!');
+                },
+
+                exportPayrollExcel() {
+                    const rows = this.visiblePayrollSummary.map((r, idx) => ({
+                        'STT': idx + 1,
+                        'Nhân Viên': r.staffName,
+                        'Vai Trò': r.role,
+                        'Đơn Giá Giờ (đ)': r.hourlyRate,
+                        'Giờ Công Chuẩn': Number(r.normalHours.toFixed(2)),
+                        'Giờ Kéo Ca (OT)': Number(r.overtimeHours.toFixed(2)),
+                        'Lương Giờ Công (đ)': Math.round(r.baseEarned),
+                        'Thưởng & Phụ Cấp (đ)': r.totalBonus,
+                        'Phạt & Tạm Ứng (đ)': r.totalDeduction,
+                        'Thực Lĩnh (đ)': Math.round(r.netSalary)
+                    }));
+
+                    const ws = XLSX.utils.json_to_sheet(rows);
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'BangLuong');
+                    XLSX.writeFile(wb, `BangLuong_NEXA_${this.selectedMonth}.xlsx`);
+                },
+
+                // Các hàm định dạng hiển thị
+                formatTimeOnly(isoStr) {
+                    if (!isoStr) return '--:--';
+                    return new Date(isoStr).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                },
+
+                formatDateVN(dateStr) {
+                    if (!dateStr) return '---';
+                    const parts = dateStr.split('-');
+                    if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+                    return dateStr;
+                },
+
+                calcLiveDuration(checkInIso) {
+                    if (!checkInIso) return '0 phút';
+                    const diffMs = Math.max(0, Date.now() - new Date(checkInIso).getTime());
+                    const totalMins = Math.floor(diffMs / 60000);
+                    const h = Math.floor(totalMins / 60);
+                    const m = totalMins % 60;
+                    return `${h} giờ ${m} phút`;
+                }
+            };
+        }
+    </script>
+</body>
+</html>
