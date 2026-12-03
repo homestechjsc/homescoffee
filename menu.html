@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thực Đơn / Menu - NEXA Coffee | Game | Tech</title>
+
+    <link rel="icon" type="image/jpeg" href="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase SDK (v8) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Plus Jakarta Sans & Dancing Script -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #060d18;
+        }
+        .font-script {
+            font-family: 'Dancing Script', cursive;
+        }
+        .nexa-board-bg {
+            background: linear-gradient(165deg, #e8f1fa 0%, #f8fbff 42%, #e4effa 100%);
+        }
+        .nexa-dark-header {
+            background: radial-gradient(circle at 50% 0%, #0e3868 0%, #071426 65%, #040b16 100%);
+        }
+        .nexa-cat-pill {
+            background: linear-gradient(90deg, #0b2240 0%, #133b6c 85%, #1c5394 100%);
+            clip-path: polygon(0 0, 93% 0, 100% 50%, 93% 100%, 0 100%);
+        }
+        .nexa-price-badge {
+            background: linear-gradient(135deg, #f39237 0%, #e0781d 100%);
+            box-shadow: 0 2px 6px rgba(224, 120, 29, 0.35);
+        }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col" x-data="digitalMenuApp()" x-init="init()">
+
+    <!-- ================= 1. HEADER THƯƠNG HIỆU NEXA & CHUYỂN ĐỔI NGÔN NGỮ ================= -->
+    <header class="nexa-dark-header text-white border-b-2 border-[#00a8e8]/60 shadow-2xl relative overflow-hidden">
+        <div class="h-1 bg-gradient-to-r from-[#00a8e8] via-white to-[#f7941d]"></div>
+
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:py-5 flex flex-col md:flex-row items-center justify-between gap-4">
+            <!-- Logo & Thông tin Wifi -->
+            <div class="flex items-center justify-between w-full md:w-auto gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="p-1 rounded-2xl bg-[#07090e] border border-slate-700/80 shadow-[0_0_20px_rgba(0,168,232,0.3)] flex-shrink-0">
+                        <img src="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg" alt="NEXA Logo" class="h-14 sm:h-16 w-auto rounded-xl object-contain">
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl sm:text-2xl font-black tracking-wider text-white uppercase" x-text="storeSettings.storeName || 'NEXA'"></h1>
+                            <span class="px-2 py-0.5 rounded-full bg-[#00a8e8]/20 border border-[#00a8e8]/40 text-[#00a8e8] text-[10px] font-extrabold uppercase tracking-wider">MENU</span>
+                        </div>
+                        <p class="text-[11px] font-bold tracking-[0.18em] text-slate-300 uppercase mt-0.5">
+                            <span class="text-[#f7941d]">COFFEE</span> | <span class="text-[#00a8e8]">GAME</span> | <span class="text-white">TECH</span>
+                        </p>
+                        <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2">
+                            <span><i class="fa-solid fa-wifi text-[#00a8e8] mr-1"></i>Wifi: <strong class="text-white" x-text="storeSettings.wifiPass || 'nexacoffee'"></strong></span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Nút chuyển đổi ngôn ngữ trên Mobile -->
+                <div class="flex md:hidden bg-slate-900 p-1 rounded-full border border-slate-700 text-[11px] font-black flex-shrink-0">
+                    <button type="button" @click="setLang('vi')" 
+                            :class="lang === 'vi' ? 'bg-[#00a8e8] text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
+                            class="px-2.5 py-1 rounded-full transition flex items-center gap-1">
+                        <span>🇻🇳</span> VI
+                    </button>
+                    <button type="button" @click="setLang('en')" 
+                            :class="lang === 'en' ? 'bg-[#f7941d] text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
+                            class="px-2.5 py-1 rounded-full transition flex items-center gap-1">
+                        <span>🇬🇧</span> EN
+                    </button>
+                </div>
+            </div>
+
+            <!-- Slogan, Tìm kiếm & Chuyển ngôn ngữ Desktop -->
+            <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                <p class="font-script text-2xl sm:text-3xl text-white/95 drop-shadow-[0_2px_10px_rgba(0,168,232,0.5)] hidden xl:block mr-2">
+                    Good Coffee, Good Mood
+                </p>
+
+                <!-- Ô tìm kiếm -->
+                <div class="relative w-full sm:w-64">
+                    <input type="text" x-model="searchQuery" :placeholder="t('searchPlaceholder')" 
+                           class="w-full pl-9 pr-8 py-2 bg-slate-900/90 border border-slate-700 focus:border-[#00a8e8] rounded-full text-xs text-white placeholder-slate-400 focus:outline-none transition">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
+                    <button x-show="searchQuery" @click="searchQuery = ''" class="absolute right-3 top-2 text-slate-400 hover:text-white text-xs">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Nút chuyển đổi ngôn ngữ trên Desktop / Tablet -->
+                <div class="hidden md:flex bg-slate-900 p-1 rounded-full border border-slate-700 text-xs font-black flex-shrink-0 shadow-inner">
+                    <button type="button" @click="setLang('vi')" 
+                            :class="lang === 'vi' ? 'bg-[#00a8e8] text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
+                            class="px-3 py-1 rounded-full transition flex items-center gap-1.5">
+                        <span>🇻🇳</span> VI
+                    </button>
+                    <button type="button" @click="setLang('en')" 
+                            :class="lang === 'en' ? 'bg-[#f7941d] text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
+                            class="px-3 py-1 rounded-full transition flex items-center gap-1.5">
+                        <span>🇬🇧</span> EN
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thanh lọc nhanh danh mục -->
+        <div class="bg-[#050d1a]/90 border-t border-slate-800/80 px-3 py-2">
+            <div class="max-w-7xl mx-auto flex gap-1.5 overflow-x-auto hide-scrollbar">
+                <button @click="selectedCategory = 'Tất cả'" 
+                        :class="selectedCategory === 'Tất cả' ? 'bg-gradient-to-r from-[#00a8e8] to-blue-600 text-slate-950 font-black' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-600'"
+                        class="px-3.5 py-1 rounded-full text-xs whitespace-nowrap transition">
+                    <span x-text="t('allItems')"></span> (<span x-text="menuItems.length"></span>)
+                </button>
+                <template x-for="cat in orderedCategories" :key="cat">
+                    <button @click="selectedCategory = cat" 
+                            :class="selectedCategory === cat ? 'bg-[#f7941d] text-slate-950 font-black' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-600'"
+                            class="px-3.5 py-1 rounded-full text-xs whitespace-nowrap uppercase transition" 
+                            x-text="translateCategory(cat)"></button>
+                </template>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= 2. BẢNG MENU 3 CỘT CHUẨN POSTER NEXA ================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5">
+
+        <!-- Loading -->
+        <template x-if="isLoading">
+            <div class="text-center py-20 text-slate-400 space-y-3">
+                <i class="fa-solid fa-spinner fa-spin text-3xl text-[#00a8e8]"></i>
+                <p class="text-xs font-bold uppercase tracking-wider" x-text="t('loadingText')"></p>
+            </div>
+        </template>
+
+        <!-- Không tìm thấy món -->
+        <template x-if="!isLoading && filteredMenuItems.length === 0">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-10 text-center text-slate-400 space-y-2">
+                <i class="fa-solid fa-mug-hot text-3xl text-slate-600"></i>
+                <p class="text-sm font-bold text-white" x-text="t('noResults')"></p>
+                <button @click="searchQuery = ''; selectedCategory = 'Tất cả'" class="mt-2 px-4 py-1.5 bg-[#00a8e8] text-slate-950 rounded-xl text-xs font-extrabold" x-text="t('viewAllBtn')">
+                </button>
+            </div>
+        </template>
+
+        <!-- LƯỚI 3 CỘT GIỐNG POSTER -->
+        <div x-show="!isLoading && filteredMenuItems.length > 0" class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
+            
+            <template x-for="(colCategories, colIdx) in threeColumnGroups" :key="colIdx">
+                <div class="nexa-board-bg rounded-3xl shadow-[0_10px_35px_rgba(0,0,0,0.5)] border-2 border-[#00a8e8]/30 overflow-hidden flex flex-col justify-between">
+                    
+                    <!-- Header nhỏ trên đỉnh mỗi cột -->
+                    <div class="nexa-dark-header px-4 py-3 flex items-center justify-between border-b border-[#00a8e8]/40">
+                        <div class="flex items-center gap-2">
+                            <img src="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg" alt="NEXA" class="h-8 w-auto rounded-lg">
+                            <span class="text-[10px] font-extrabold tracking-[0.2em] text-cyan-300 uppercase">CONNECT TO THE NEXT</span>
+                        </div>
+                        <i class="fa-solid fa-wifi text-[#00a8e8] text-sm opacity-80"></i>
+                    </div>
+
+                    <!-- Danh sách các nhóm món trong cột -->
+                    <div class="p-4 sm:p-5 space-y-6 flex-1">
+                        <template x-for="group in colCategories" :key="group.category">
+                            <div class="space-y-2.5">
+                                
+                                <!-- Thanh Tiêu Đề Danh Mục -->
+                                <div class="flex items-center gap-2">
+                                    <div class="w-9 h-9 rounded-full bg-white border-2 border-[#0b2240] text-[#0b2240] flex items-center justify-center shadow-md flex-shrink-0">
+                                        <i :class="getCategoryIcon(group.category)" class="text-sm"></i>
+                                    </div>
+                                    <div class="nexa-cat-pill py-1.5 pl-3.5 pr-7 text-white font-black text-sm uppercase tracking-wider shadow-sm">
+                                        <span x-text="translateCategory(group.category)"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Nội dung danh sách món + Ảnh minh họa -->
+                                <div class="flex items-center justify-between gap-2.5 pt-1">
+                                    <div class="flex-1 space-y-2 min-w-0">
+                                        <template x-for="item in group.items" :key="item.id">
+                                            <div class="group">
+                                                <div class="flex items-center justify-between gap-1.5">
+                                                    <div class="flex items-center gap-1.5 min-w-0">
+                                                        <i class="fa-solid fa-angle-right text-[#e0781d] text-[11px] font-black flex-shrink-0"></i>
+                                                        <span class="font-extrabold text-[13px] text-slate-800 group-hover:text-[#0072bc] transition truncate" 
+                                                              :title="translateItemName(item)"
+                                                              x-text="translateItemName(item)"></span>
+                                                    </div>
+
+                                                    <div class="flex-1 border-b border-slate-300/90 mx-1 min-w-[12px]"></div>
+
+                                                    <span class="nexa-price-badge text-slate-950 font-black text-xs px-2.5 py-0.5 rounded-full whitespace-nowrap tracking-tight"
+                                                          x-text="formatMenuPrice(item.price)"></span>
+                                                </div>
+
+                                                <template x-if="item.description">
+                                                    <p class="text-[11px] text-slate-600 pl-3.5 mt-0.5 leading-snug" x-text="item.description"></p>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+
+                                    <!-- Hình ảnh minh họa nhóm -->
+                                    <div class="w-24 sm:w-28 flex-shrink-0 flex flex-col items-center justify-center">
+                                        <img :src="getGroupImage(group)" 
+                                             :alt="group.category"
+                                             class="w-24 h-28 sm:w-28 sm:h-32 object-cover rounded-2xl border-2 border-white shadow-lg bg-white">
+                                    </div>
+                                </div>
+
+                            </div>
+                        </template>
+
+                        <!-- Banner trang trí ở đáy cột giữa -->
+                        <template x-if="colIdx === 1">
+                            <div class="mt-4 rounded-2xl nexa-dark-header p-4 text-white relative overflow-hidden border border-[#00a8e8]/40 shadow-lg">
+                                <div class="relative z-10 flex items-center justify-between gap-2">
+                                    <div>
+                                        <p class="font-script text-2xl text-amber-300 leading-tight" x-text="t('bannerLine1')"></p>
+                                        <p class="font-script text-2xl text-cyan-300 leading-tight pl-3" x-text="t('bannerLine2')"></p>
+                                        <div class="mt-2 inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-full text-[10px] font-bold text-slate-200">
+                                            <i class="fa-solid fa-gamepad text-[#00a8e8]"></i>
+                                            <span>Gaming & Chill Space</span>
+                                        </div>
+                                    </div>
+                                    <div class="w-14 h-14 rounded-2xl bg-[#00a8e8]/15 border border-[#00a8e8]/40 flex items-center justify-center text-2xl text-[#00a8e8] flex-shrink-0">
+                                        <i class="fa-solid fa-headset"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Footer nhỏ dưới đáy mỗi cột -->
+                    <div class="nexa-dark-header px-4 py-2.5 text-white flex items-center justify-between text-[10px] font-bold border-t border-slate-800">
+                        <div class="flex items-center gap-1.5 text-cyan-300">
+                            <i class="fa-solid fa-gamepad"></i>
+                            <span class="tracking-wider uppercase">NEXA - COFFEE | GAME | TECH</span>
+                        </div>
+                        <span class="text-[#f7941d]">CONNECT TO THE NEXT</span>
+                    </div>
+
+                </div>
+            </template>
+
+        </div>
+    </main>
+
+    <!-- ================= 3. FOOTER THÔNG TIN QUÁN ================= -->
+    <footer class="nexa-dark-header text-slate-400 border-t border-slate-800 py-5 px-4 mt-6">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-4">
+                <span class="flex items-center gap-1.5 text-slate-200 font-bold">
+                    <i class="fa-solid fa-mug-hot text-[#f7941d]"></i> Coffee
+                </span>
+                <span class="flex items-center gap-1.5 text-slate-200 font-bold">
+                    <i class="fa-solid fa-gamepad text-[#00a8e8]"></i> Game
+                </span>
+                <span class="flex items-center gap-1.5 text-slate-200 font-bold">
+                    <i class="fa-solid fa-desktop text-white"></i> Tech
+                </span>
+            </div>
+
+            <div class="text-center sm:text-right text-[11px] space-y-0.5">
+                <p class="text-slate-300 font-semibold" x-text="(storeSettings.address || '41/2 Đinh Tiên Hoàng, Đà Lạt') + ' • Hotline: ' + (storeSettings.phone || '0972.023.222')"></p>
+                <p class="text-slate-500" x-text="t('footerSyncNote')"></p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================= SCRIPT KẾT NỐI FIREBASE & ĐA NGÔN NGỮ VI - EN ================= -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCjolGY6uh5pY7CHIc0ON6m8qNSz5xJDXM",
+            authDomain: "dbcoffee-bbeaf.firebaseapp.com",
+            databaseURL: "https://dbcoffee-bbeaf-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "dbcoffee-bbeaf",
+            storageBucket: "dbcoffee-bbeaf.firebasestorage.app",
+            messagingSenderId: "118275632803",
+            appId: "1:118275632803:web:459762b6ace8d1c25ed916",
+            measurementId: "G-MHVZ55R50Y"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+
+        function digitalMenuApp() {
+            return {
+                lang: localStorage.getItem('nexa_menu_lang') || 'vi',
+                isLoading: true,
+                searchQuery: '',
+                selectedCategory: 'Tất cả',
+                menuItems: [],
+                categoriesFromDb: [],
+                storeSettings: {
+                    storeName: 'NEXA Coffee | Game | Tech',
+                    address: '41/2 Đinh Tiên Hoàng, Đà Lạt',
+                    phone: '0972.023.222',
+                    wifiPass: 'nexacoffee'
+                },
+
+                // Từ điển giao diện tĩnh VI - EN
+                uiDictionary: {
+                    vi: {
+                        searchPlaceholder: 'Tìm tên đồ uống, món ăn...',
+                        allItems: 'Tất cả món',
+                        loadingText: 'Đang đồng bộ thực đơn trực tuyến...',
+                        noResults: 'Không tìm thấy món phù hợp',
+                        viewAllBtn: 'Xem toàn bộ thực đơn',
+                        bannerLine1: 'Thức uống ngon',
+                        bannerLine2: 'Trải nghiệm đỉnh cao',
+                        footerSyncNote: 'Giá trên menu tự động cập nhật trực tiếp từ hệ thống NEXA POS'
+                    },
+                    en: {
+                        searchPlaceholder: 'Search drinks, snacks...',
+                        allItems: 'All Items',
+                        loadingText: 'Syncing live menu...',
+                        noResults: 'No matching items found',
+                        viewAllBtn: 'View full menu',
+                        bannerLine1: 'Great Drinks',
+                        bannerLine2: 'Ultimate Experience',
+                        footerSyncNote: 'Menu prices are synced in real-time from NEXA POS'
+                    }
+                },
+
+                // Từ điển tên danh mục VI -> EN (Chuẩn hóa lowercase & không phân biệt cách viết)
+                categoryDictionary: {
+                    'cà phê': 'COFFEE',
+                    'café': 'COFFEE',
+                    'cafe': 'COFFEE',
+                    'cacao': 'CACAO & MILO',
+                    'trà': 'FRUIT & HERBAL TEA',
+                    'matcha': 'MATCHA',
+                    'yogurt': 'YOGURT & FLAN',
+                    'yaourt': 'YOGURT & FLAN',
+                    'sữa chua': 'YOGURT & FLAN',
+                    'soda': 'ITALIAN SODA',
+                    'nước ép': 'FRESH JUICE',
+                    'nước ngọt': 'SOFT DRINKS',
+                    'đồ ăn vặt': 'SNACKS',
+                    'ăn vặt': 'SNACKS',
+                    'đồ ăn': 'FOOD & SNACKS',
+                    'thuốc lá': 'CIGARETTES',
+                    'khác': 'OTHERS & GAMES'
+                },
+
+                // Từ điển tên món chi tiết VI -> EN (Đã chuẩn hóa dấu cách & viết hoa/thường)
+                itemDictionary: {
+                    // Cà phê / Café
+                    'cà phê đen': 'Vietnamese Black Coffee',
+                    'café đen': 'Vietnamese Black Coffee',
+                    'cà phê đen nóng/đá': 'Hot/Iced Black Coffee',
+                    'café đen nóng/đá': 'Hot/Iced Black Coffee',
+                    'cà phê đen nóng / đá': 'Hot/Iced Black Coffee',
+                    'café đen nóng / đá': 'Hot/Iced Black Coffee',
+                    'cà phê sữa': 'Vietnamese Milk Coffee',
+                    'café sữa': 'Vietnamese Milk Coffee',
+                    'cà phê sữa nóng/đá': 'Hot/Iced Milk Coffee',
+                    'café sữa nóng/đá': 'Hot/Iced Milk Coffee',
+                    'cà phê sữa nóng / đá': 'Hot/Iced Milk Coffee',
+                    'café sữa nóng / đá': 'Hot/Iced Milk Coffee',
+                    'cà phê sữa đá': 'Iced Milk Coffee',
+                    'bạc xỉu': 'White Coffee',
+                    'bạc xỉu nóng/đá': 'Hot/Iced White Coffee',
+                    'bạc xỉu nóng / đá': 'Hot/Iced White Coffee',
+                    'cà phê muối': 'Salted Cream Coffee',
+                    'café muối': 'Salted Cream Coffee',
+                    'cà phê sữa kem muối': 'Salted Cream Milk Coffee',
+                    'café sữa kem muối': 'Salted Cream Milk Coffee',
+
+                    // Cacao & Milo
+                    'cacao latte': 'Cacao Latte',
+                    'milo dầm': 'Crushed Ice Milo',
+                    'cacao sữa nóng/đá': 'Hot/Iced Milk Cacao',
+                    'cacao sữa nóng / đá': 'Hot/Iced Milk Cacao',
+                    'cacao latte kem dẻo': 'Chewy Cream Cacao Latte',
+                    'cacao kem muối': 'Salted Cream Cacao',
+                    'cacao cốt dừa': 'Coconut Milk Cacao',
+
+                    // Trà
+                    'trà đào': 'Peach Tea',
+                    'trà chanh': 'Lemon Tea',
+                    'trà đào cam sả': 'Peach Lemongrass Orange Tea',
+                    'trà vải': 'Lychee Tea',
+                    'trà trái cây': 'Tropical Fruit Tea',
+
+                    // Matcha
+                    'matcha latte': 'Matcha Latte',
+                    'matcha sữa dừa': 'Coconut Milk Matcha',
+                    'matcha kem muối': 'Salted Cream Matcha',
+                    'matcha latte kem muối': 'Salted Cream Matcha Latte',
+
+                    // Yogurt / Yaourt
+                    'yogurt truyền thống': 'Classic Yogurt',
+                    'yaourt truyền thống': 'Classic Yogurt',
+                    'yogurt dâu': 'Strawberry Yogurt',
+                    'yaourt dâu': 'Strawberry Yogurt',
+                    'yogurt việt quất': 'Blueberry Yogurt',
+                    'yaourt việt quất': 'Blueberry Yogurt',
+                    'yacurt hũ': 'Yakult Yogurt Cup',
+                    'yaourt hũ': 'Yakult Yogurt Cup',
+                    'bánh flan truyền thống': 'Classic Caramel Flan',
+
+                    // Soda
+                    'soda chanh dây': 'Passion Fruit Soda',
+                    'soda vải': 'Lychee Soda',
+                    'soda việt quất': 'Blueberry Soda',
+                    'soda dâu': 'Strawberry Soda',
+                    'soda đào': 'Peach Soda',
+
+                    // Nước ép
+                    'ép cam': 'Fresh Orange Juice',
+                    'nước ép cam': 'Fresh Orange Juice',
+                    'ép thơm': 'Fresh Pineapple Juice',
+                    'nước ép thơm': 'Fresh Pineapple Juice',
+                    'ép cam thơm': 'Orange & Pineapple Juice',
+                    'nước ép cam thơm': 'Orange & Pineapple Juice',
+                    'ép dưa hấu': 'Fresh Watermelon Juice',
+                    'nước ép dưa hấu': 'Fresh Watermelon Juice',
+                    'ép ổi': 'Fresh Guava Juice',
+                    'nước ép ổi': 'Fresh Guava Juice',
+
+                    // Nước ngọt
+                    'coca': 'Coca-Cola',
+                    'coca-cola': 'Coca-Cola',
+                    'sting dâu': 'Sting Strawberry Energy Drink',
+                    'trà xanh không độ': 'Zero Degree Green Tea',
+                    'bò húc': 'Red Bull Energy Drink',
+                    'nước suối': 'Mineral Water',
+
+                    // Ăn vặt
+                    'bánh tráng trộn (tỏi hành phi)': 'Mixed Rice Paper (Garlic & Fried Shallot)',
+                    'bánh tráng trộn (tỏi hành)': 'Mixed Rice Paper (Garlic & Shallot)',
+                    'bánh tráng trộn (bò chua cay)': 'Mixed Rice Paper (Spicy Sour Beef)',
+                    'bánh tráng trộn (ruốc hành phi)': 'Mixed Rice Paper (Dried Shrimp & Shallot)',
+                    'bánh tráng trộn (mà la)': 'Mixed Rice Paper (Mala Spicy)',
+                    'bánh tráng trộn (ma la)': 'Mixed Rice Paper (Mala Spicy)',
+                    'bánh tráng trộn (mực chua cay)': 'Mixed Rice Paper (Spicy Sour Squid)',
+                    'bánh tráng trộn (bò sả ớt)': 'Mixed Rice Paper (Lemongrass Chili Beef)',
+                    'bánh tráng trộn': 'Vietnamese Mixed Rice Paper',
+                    'tóp mỡ': 'Crispy Pork Cracklings',
+
+                    // Khác & Thuốc lá
+                    'bài': 'Playing Cards Deck',
+                    'chanh nóng/đá': 'Hot/Iced Fresh Lemonade',
+                    'chanh nóng / đá': 'Hot/Iced Fresh Lemonade',
+                    'mì gói 1 trứng': 'Instant Noodles with 1 Egg',
+                    'mì gói 2 trứng': 'Instant Noodles with 2 Eggs',
+                    'mì gói 1 trứng + xúc xích': 'Instant Noodles (1 Egg + Sausage)',
+                    'mì gói 2 trứng + xúc xích': 'Instant Noodles (2 Eggs + Sausage)',
+                    'thuốc mèo': 'Craven Cigarettes'
+                },
+
+                preferredOrder: [
+                    'CÀ PHÊ', 'CAFÉ', 'CAFE',
+                    'CACAO',
+                    'TRÀ',
+                    'MATCHA',
+                    'YOGURT', 'YAOURT', 'SỮA CHUA',
+                    'SODA',
+                    'NƯỚC ÉP',
+                    'NƯỚC NGỌT',
+                    'ĐỒ ĂN VẶT', 'ĂN VẶT', 'ĐỒ ĂN',
+                    'THUỐC LÁ',
+                    'KHÁC'
+                ],
+
+                setLang(newLang) {
+                    this.lang = newLang;
+                    localStorage.setItem('nexa_menu_lang', newLang);
+                },
+
+                t(key) {
+                    return (this.uiDictionary[this.lang] && this.uiDictionary[this.lang][key]) || this.uiDictionary['vi'][key] || key;
+                },
+
+                // Chuẩn hóa chuỗi (xóa khoảng trắng thừa quanh dấu ngoặc và dấu gạch chéo)
+                normalizeKey(str) {
+                    return (str || '')
+                        .toLowerCase()
+                        .replace(/\s*\/\s*/g, '/')
+                        .replace(/\s*\(\s*/g, ' (')
+                        .replace(/\s*\)\s*/g, ')')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                },
+
+                translateCategory(catName) {
+                    if (this.lang === 'vi' || !catName) return catName;
+                    const key = this.normalizeKey(catName);
+                    return this.categoryDictionary[key] || catName;
+                },
+
+                translateItemName(item) {
+                    if (this.lang === 'vi' || !item) return item.name;
+                    if (item.nameEn && item.nameEn.trim() !== '') return item.nameEn;
+
+                    const rawName = (item.name || '').trim();
+                    const key = this.normalizeKey(rawName);
+
+                    // 1. Khớp chính xác trong từ điển
+                    if (this.itemDictionary[key]) {
+                        return this.itemDictionary[key];
+                    }
+
+                    // 2. Dịch thông minh theo cụm từ nếu là món biến thể (VD: Bánh tráng trộn (...), Mì gói...)
+                    let translated = rawName;
+                    if (/^bánh tráng trộn/i.test(translated)) {
+                        translated = translated
+                            .replace(/^bánh tráng trộn/i, 'Mixed Rice Paper')
+                            .replace(/tỏi hành phi/i, 'Garlic & Shallot')
+                            .replace(/tỏi hành/i, 'Garlic & Shallot')
+                            .replace(/bò chua cay/i, 'Spicy Sour Beef')
+                            .replace(/ruốc hành phi/i, 'Dried Shrimp & Shallot')
+                            .replace(/mà la|ma la/i, 'Mala Spicy')
+                            .replace(/mực chua cay/i, 'Spicy Sour Squid')
+                            .replace(/bò sả ớt/i, 'Lemongrass Chili Beef');
+                        return translated;
+                    }
+
+                    if (/^mì gói/i.test(translated)) {
+                        translated = translated
+                            .replace(/^mì gói/i, 'Instant Noodles')
+                            .replace(/1 trứng/i, '1 Egg')
+                            .replace(/2 trứng/i, '2 Eggs')
+                            .replace(/xúc xích/i, 'Sausage');
+                        return translated;
+                    }
+
+                    if (/^nước ép|^ép /i.test(translated)) {
+                        translated = translated
+                            .replace(/^nước ép |^ép /i, 'Fresh ')
+                            .replace(/cam thơm/i, 'Orange & Pineapple')
+                            .replace(/cam/i, 'Orange')
+                            .replace(/dưa hấu/i, 'Watermelon')
+                            .replace(/thơm/i, 'Pineapple')
+                            .replace(/ổi/i, 'Guava')
+                            .replace(/táo/i, 'Apple')
+                            .replace(/cà rốt/i, 'Carrot') + ' Juice';
+                        return translated;
+                    }
+
+                    if (/^yaourt|^yogurt/i.test(translated)) {
+                        translated = translated
+                            .replace(/^yaourt |^yogurt /i, '')
+                            .replace(/truyền thống/i, 'Classic')
+                            .replace(/dâu/i, 'Strawberry')
+                            .replace(/việt quất/i, 'Blueberry')
+                            .replace(/hũ/i, 'Cup') + ' Yogurt';
+                        return translated;
+                    }
+
+                    return rawName;
+                },
+
+                init() {
+                    db.ref('settings/store').on('value', snap => {
+                        const d = snap.val();
+                        if (d) this.storeSettings = { ...this.storeSettings, ...d };
+                    });
+
+                    db.ref('categories').on('value', snap => {
+                        const d = snap.val();
+                        if (d && Array.isArray(d)) {
+                            this.categoriesFromDb = d.filter(c => c !== 'Tất cả');
+                        }
+                    });
+
+                    db.ref('menu').on('value', snap => {
+                        const d = snap.val();
+                        this.menuItems = d ? Object.keys(d).map(k => ({ id: k, ...d[k] })) : [];
+                        this.isLoading = false;
+                    });
+                },
+
+                formatMenuPrice(price) {
+                    const num = Number(price) || 0;
+                    if (num <= 0) return '0K';
+                    if (num % 1000 === 0) {
+                        return (num / 1000) + 'K';
+                    }
+                    return num.toLocaleString('vi-VN') + 'đ';
+                },
+
+                get filteredMenuItems() {
+                    let list = this.menuItems || [];
+                    if (this.selectedCategory !== 'Tất cả') {
+                        list = list.filter(m => (m.category || 'Khác').toLowerCase() === this.selectedCategory.toLowerCase());
+                    }
+                    if (this.searchQuery.trim() !== '') {
+                        const kw = this.searchQuery.toLowerCase().trim();
+                        list = list.filter(m => {
+                            const viName = (m.name || '').toLowerCase();
+                            const enName = this.translateItemName(m).toLowerCase();
+                            return viName.includes(kw) || enName.includes(kw);
+                        });
+                    }
+                    return list;
+                },
+
+                get orderedCategories() {
+                    const catSet = new Set();
+                    (this.menuItems || []).forEach(m => {
+                        if (m.category) catSet.add(m.category.trim());
+                    });
+                    const allCats = Array.from(catSet);
+
+                    return allCats.sort((a, b) => {
+                        const idxA = this.preferredOrder.findIndex(p => p.toLowerCase() === a.toLowerCase());
+                        const idxB = this.preferredOrder.findIndex(p => p.toLowerCase() === b.toLowerCase());
+                        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                        if (idxA !== -1) return -1;
+                        if (idxB !== -1) return 1;
+                        return a.localeCompare(b, 'vi');
+                    });
+                },
+
+                get threeColumnGroups() {
+                    const groupsMap = {};
+                    this.filteredMenuItems.forEach(item => {
+                        const cat = (item.category || 'Món khác').trim();
+                        if (!groupsMap[cat]) {
+                            groupsMap[cat] = { category: cat, items: [] };
+                        }
+                        groupsMap[cat].items.push(item);
+                    });
+
+                    const sortedGroups = Object.values(groupsMap).sort((a, b) => {
+                        const idxA = this.preferredOrder.findIndex(p => p.toLowerCase() === a.category.toLowerCase());
+                        const idxB = this.preferredOrder.findIndex(p => p.toLowerCase() === b.category.toLowerCase());
+                        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                        if (idxA !== -1) return -1;
+                        if (idxB !== -1) return 1;
+                        return a.category.localeCompare(b.category, 'vi');
+                    });
+
+                    if (sortedGroups.length === 0) return [];
+
+                    const cols = [[], [], []];
+                    const total = sortedGroups.length;
+
+                    if (total <= 3) {
+                        sortedGroups.forEach((g, i) => cols[i].push(g));
+                    } else {
+                        const col1Count = Math.ceil(total * 0.42);
+                        const col2Count = Math.ceil((total - col1Count) / 2);
+                        cols[0] = sortedGroups.slice(0, col1Count);
+                        cols[1] = sortedGroups.slice(col1Count, col1Count + col2Count);
+                        cols[2] = sortedGroups.slice(col1Count + col2Count);
+                    }
+
+                    return cols.filter(c => c.length > 0);
+                },
+
+                getCategoryIcon(catName) {
+                    const c = (catName || '').toLowerCase();
+                    if (c.includes('cà phê') || c.includes('café') || c.includes('cafe')) return 'fa-solid fa-mug-hot';
+                    if (c.includes('cacao') || c.includes('milo')) return 'fa-solid fa-mug-saucer';
+                    if (c.includes('trà') || c.includes('matcha')) return 'fa-solid fa-leaf';
+                    if (c.includes('yogurt') || c.includes('yaourt') || c.includes('sữa chua')) return 'fa-solid fa-ice-cream';
+                    if (c.includes('soda')) return 'fa-solid fa-martini-glass-citrus';
+                    if (c.includes('ép') || c.includes('sinh tố')) return 'fa-solid fa-blender';
+                    if (c.includes('ngọt') || c.includes('lon')) return 'fa-solid fa-bottle-water';
+                    if (c.includes('ăn')) return 'fa-solid fa-bowl-food';
+                    if (c.includes('thuốc')) return 'fa-solid fa-smoking';
+                    return 'fa-solid fa-glass-water';
+                },
+
+                getGroupImage(group) {
+                    const itemWithImg = (group.items || []).find(i => i.image && i.image.trim() !== '');
+                    if (itemWithImg) return itemWithImg.image;
+
+                    const c = (group.category || '').toLowerCase();
+                    if (c.includes('cà phê') || c.includes('café') || c.includes('cafe')) {
+                        return 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=300&q=80';
+                    }
+                    if (c.includes('cacao') || c.includes('milo')) {
+                        return 'https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?auto=format&fit=crop&w=300&q=80';
+                    }
+                    if (c.includes('trà')) {
+                        return 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=300&q=80';
+                    }
+                    if (c.includes('matcha')) {
+                        return 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=300&q=80';
+                    }
+                    if (c.includes('yogurt') || c.includes('yaourt') || c.includes('sữa chua')) {
+                        return 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=300&q=80';
+                    }
+                    if (c.includes('soda')) {
+                        return 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=300&q=80';
+                    }
+                    if (c.includes('ép')) {
+                        return 'https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=300&q=80';
+                    }
+                    if (c.includes('ngọt')) {
+                        return 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=300&q=80';
+                    }
+                    if (c.includes('ăn')) {
+                        return 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=300&q=80';
+                    }
+                    return 'https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg';
+                }
+            };
+        }
+    </script>
+</body>
+</html>
