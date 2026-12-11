@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>HOMESCOFFEE Mobile POS - Quản Trị</title>
     
     <!-- PWA Meta -->
@@ -29,7 +29,7 @@
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased font-sans h-screen h-[100dvh] overflow-hidden flex flex-col" x-data="cafeApp()" x-init="init()">
+<body class="fixed inset-0 bg-slate-100 text-slate-800 antialiased font-sans overflow-hidden flex flex-col" x-data="cafeApp()" x-init="init()">
 
     <!-- ================= 1. MÀN HÌNH ĐĂNG NHẬP ================= -->
     <div x-show="!currentUser" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/90 p-4">
@@ -663,27 +663,28 @@
     </main>
 
     <!-- ================= 4. BOTTOM NAVIGATION BAR ================= -->
-    <nav class="bg-white border-t flex justify-around items-center pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] px-1 text-slate-500 text-[10px] font-bold shadow-lg flex-shrink-0 z-30">
-        <button @click="switchTab('tables')" :class="currentTab === 'tables' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5">
-            <i class="fa-solid fa-table-cells-large text-base"></i> Sơ đồ bàn
+    <nav class="bg-white border-t border-slate-200 flex justify-around items-center pt-2 px-1 text-slate-500 text-[10px] font-bold shadow-[0_-2px_10px_rgba(0,0,0,0.06)] flex-shrink-0 z-40"
+     style="padding-bottom: max(10px, env(safe-area-inset-bottom));">
+    <button @click="switchTab('tables')" :class="currentTab === 'tables' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5 py-0.5">
+        <i class="fa-solid fa-table-cells-large text-base"></i> Sơ đồ bàn
+    </button>
+    <button @click="switchTab('pos')" :class="currentTab === 'pos' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5 py-0.5">
+        <i class="fa-solid fa-cash-register text-base"></i> Order POS
+    </button>
+    <template x-if="hasPermission(['Quản lý', 'Thu ngân'])">
+        <button @click="switchTab('history_orders')" :class="currentTab === 'history_orders' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5 py-0.5">
+            <i class="fa-solid fa-receipt text-base"></i> Hóa đơn
         </button>
-        <button @click="switchTab('pos')" :class="currentTab === 'pos' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5">
-            <i class="fa-solid fa-cash-register text-base"></i> Order POS
+    </template>
+    <template x-if="hasPermission(['Quản lý', 'Thu ngân'])">
+        <button @click="switchTab('cashflow')" :class="currentTab === 'cashflow' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5 py-0.5">
+            <i class="fa-solid fa-wallet text-base"></i> Sổ quỹ
         </button>
-        <template x-if="hasPermission(['Quản lý', 'Thu ngân'])">
-            <button @click="switchTab('history_orders')" :class="currentTab === 'history_orders' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5">
-                <i class="fa-solid fa-receipt text-base"></i> Hóa đơn
-            </button>
-        </template>
-        <template x-if="hasPermission(['Quản lý', 'Thu ngân'])">
-            <button @click="switchTab('cashflow')" :class="currentTab === 'cashflow' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5">
-                <i class="fa-solid fa-wallet text-base"></i> Sổ quỹ
-            </button>
-        </template>
-        <button @click="showMoreMenu = true" class="flex flex-col items-center gap-0.5">
-            <i class="fa-solid fa-ellipsis text-base"></i> Thêm
-        </button>
-    </nav>
+    </template>
+    <button @click="showMoreMenu = true" class="flex flex-col items-center gap-0.5 py-0.5">
+        <i class="fa-solid fa-ellipsis text-base"></i> Thêm
+    </button>
+</nav>
 
     <!-- ================= 5. DRAWER MENU MỞ RỘNG (CÓ PHÂN QUYỀN) ================= -->
     <div x-show="showMoreMenu" class="fixed inset-0 z-50 flex justify-start bg-slate-900/60 backdrop-blur-sm" style="display: none;">
