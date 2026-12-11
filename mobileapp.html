@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#0072bc">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/924/924514.png">
 
     <!-- Tailwind CSS CDN -->
@@ -59,7 +59,8 @@
     </div>
 
     <!-- ================= 2. HEADER TOP MOBILE ================= -->
-    <header class="bg-[#0072bc] text-white px-3 py-2.5 flex justify-between items-center shadow-md flex-shrink-0">
+    <header class="bg-[#0072bc] text-white px-3 pb-2.5 flex justify-between items-center shadow-md flex-shrink-0"
+        style="padding-top: calc(0.625rem + env(safe-area-inset-top));">
         <div class="flex items-center gap-2">
             <button @click="showMoreMenu = true" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center active:scale-95 transition">
                 <i class="fa-solid fa-bars text-sm"></i>
@@ -663,25 +664,25 @@
     </main>
 
     <!-- ================= 4. BOTTOM NAVIGATION BAR ================= -->
-    <nav class="bg-white border-t border-slate-200 flex justify-around items-center pt-2 px-1 text-slate-500 text-[10px] font-bold shadow-[0_-2px_10px_rgba(0,0,0,0.06)] flex-shrink-0 z-40"
-     style="padding-bottom: max(10px, env(safe-area-inset-bottom));">
-    <button @click="switchTab('tables')" :class="currentTab === 'tables' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5 py-0.5">
+    <nav class="bg-white border-t border-slate-200 flex justify-around items-center pt-1.5 px-1 text-slate-500 text-[10px] font-bold shadow-[0_-2px_10px_rgba(0,0,0,0.06)] flex-shrink-0 z-40"
+     style="padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));">
+    <button @click="switchTab('tables')" :class="currentTab === 'tables' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5">
         <i class="fa-solid fa-table-cells-large text-base"></i> Sơ đồ bàn
     </button>
-    <button @click="switchTab('pos')" :class="currentTab === 'pos' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5 py-0.5">
+    <button @click="switchTab('pos')" :class="currentTab === 'pos' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5">
         <i class="fa-solid fa-cash-register text-base"></i> Order POS
     </button>
     <template x-if="hasPermission(['Quản lý', 'Thu ngân'])">
-        <button @click="switchTab('history_orders')" :class="currentTab === 'history_orders' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5 py-0.5">
+        <button @click="switchTab('history_orders')" :class="currentTab === 'history_orders' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5">
             <i class="fa-solid fa-receipt text-base"></i> Hóa đơn
         </button>
     </template>
     <template x-if="hasPermission(['Quản lý', 'Thu ngân'])">
-        <button @click="switchTab('cashflow')" :class="currentTab === 'cashflow' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5 py-0.5">
+        <button @click="switchTab('cashflow')" :class="currentTab === 'cashflow' ? 'text-[#0072bc]' : ''" class="flex flex-col items-center gap-0.5">
             <i class="fa-solid fa-wallet text-base"></i> Sổ quỹ
         </button>
     </template>
-    <button @click="showMoreMenu = true" class="flex flex-col items-center gap-0.5 py-0.5">
+    <button @click="showMoreMenu = true" class="flex flex-col items-center gap-0.5">
         <i class="fa-solid fa-ellipsis text-base"></i> Thêm
     </button>
 </nav>
