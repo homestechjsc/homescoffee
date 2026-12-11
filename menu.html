@@ -43,6 +43,13 @@
         }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col" x-data="digitalMenuApp()" x-init="init()">
@@ -164,7 +171,7 @@
     </header>
 
     <!-- ================= 2. BẢNG MENU 3 CỘT CHUẨN POSTER NEXA ================= -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5">
+    <main id="menu-board-top" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5">
 
         <!-- Loading -->
         <template x-if="isLoading">
@@ -218,7 +225,8 @@
                                 <div class="flex items-center justify-between gap-2.5 pt-1">
                                     <div class="flex-1 space-y-2 min-w-0">
                                         <template x-for="item in group.items" :key="item.id">
-                                            <div class="group">
+                                            <div class="group rounded-xl px-1.5 py-0.5 -mx-1.5 transition"
+                                                 :class="highlightedItemId === item.id ? 'bg-amber-200/80 ring-2 ring-[#f7941d]' : ''">
                                                 <div class="flex items-center justify-between gap-1.5">
                                                     <div class="flex items-center gap-1.5 min-w-0">
                                                         <i class="fa-solid fa-angle-right text-[#e0781d] text-[11px] font-black flex-shrink-0"></i>
@@ -287,7 +295,7 @@
     </main>
 
     <!-- ================= 3. FOOTER THÔNG TIN QUÁN ================= -->
-    <footer class="nexa-dark-header text-slate-400 border-t border-slate-800 py-5 px-4 mt-6 pb-20 sm:pb-5">
+    <footer class="nexa-dark-header text-slate-400 border-t border-slate-800 py-5 px-4 mt-6 pb-28 sm:pb-8">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-4">
                 <span class="flex items-center gap-1.5 text-slate-200 font-bold">
@@ -308,16 +316,130 @@
         </div>
     </footer>
 
-    <!-- ================= 4. NÚT NỔI QR THANH TOÁN NHANH ================= -->
-    <template x-if="storeSettings.bankAccount">
-        <button type="button" @click="openPaymentQrModal()"
-                class="fixed bottom-5 right-5 z-40 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-4 py-3 rounded-full shadow-[0_8px_25px_rgba(16,185,129,0.45)] border border-emerald-300/40 flex items-center gap-2 font-black text-xs uppercase tracking-wider active:scale-95 transition">
-            <i class="fa-solid fa-qrcode text-base"></i>
-            <span x-text="t('payQrBtn')"></span>
+    <!-- ================= 4. CỤM NÚT NỔI GÓC DƯỚI (CHATBOX GỢI Ý + QR THANH TOÁN) ================= -->
+    <div class="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2.5">
+        
+        <!-- Nút mở Chatbox Tư Vấn Món Vui Vẻ -->
+        <button type="button" @click="toggleChatbox()"
+                class="animate-float bg-gradient-to-r from-[#00a8e8] via-blue-600 to-indigo-600 hover:brightness-110 text-white px-4 py-2.5 rounded-full shadow-[0_8px_25px_rgba(0,168,232,0.45)] border border-cyan-300/50 flex items-center gap-2 font-black text-xs active:scale-95 transition relative">
+            <span class="w-6 h-6 rounded-full bg-white text-[#0072bc] flex items-center justify-center text-xs shadow-sm">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </span>
+            <span x-text="t('chatFloatBtn')"></span>
+            <span x-show="!isChatOpen && chatUnread" class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#f7941d] border-2 border-slate-950 animate-ping"></span>
+            <span x-show="!isChatOpen && chatUnread" class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#f7941d] border-2 border-slate-950"></span>
         </button>
-    </template>
 
-    <!-- ================= 5. MODAL MÃ QR CHUYỂN KHOẢN ================= -->
+        <!-- Nút mở QR Thanh toán nhanh -->
+        <template x-if="storeSettings.bankAccount">
+            <button type="button" @click="openPaymentQrModal()"
+                    class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-4 py-2.5 rounded-full shadow-[0_8px_25px_rgba(16,185,129,0.4)] border border-emerald-300/40 flex items-center gap-2 font-black text-xs uppercase tracking-wider active:scale-95 transition">
+                <i class="fa-solid fa-qrcode text-sm"></i>
+                <span x-text="t('payQrBtn')"></span>
+            </button>
+        </template>
+    </div>
+
+    <!-- ================= 5. KHUNG CHATBOX TRỢ LÝ GỢI Ý MÓN NEXA BARISTA ================= -->
+    <div x-show="isChatOpen" x-transition.opacity
+         class="fixed inset-0 sm:inset-auto sm:bottom-20 sm:right-5 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 sm:bg-transparent backdrop-blur-xs sm:backdrop-blur-none p-2.5 sm:p-0"
+         style="display: none;" @click.self="isChatOpen = false">
+        
+        <div class="bg-[#0b1628] text-white w-full max-w-sm sm:w-[370px] h-[82vh] sm:h-[520px] rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.75)] border border-[#00a8e8]/50 flex flex-col overflow-hidden">
+            
+            <!-- Header Chatbox -->
+            <div class="nexa-dark-header px-4 py-3 border-b border-[#00a8e8]/40 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="relative">
+                        <img src="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg" alt="NEXA Bot" class="w-9 h-9 rounded-full object-cover border border-[#00a8e8]">
+                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#071426]"></span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h3 class="font-black text-xs sm:text-sm text-white tracking-wide">NEXA Barista AI</h3>
+                            <span class="px-1.5 py-0.2 rounded bg-[#f7941d]/20 text-[#f7941d] text-[9px] font-black uppercase">Vui Vẻ</span>
+                        </div>
+                        <p class="text-[10px] text-cyan-300 font-medium" x-text="t('chatSubtitle')"></p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button type="button" @click="recommendRandomFun()" :title="t('randomTip')"
+                            class="w-8 h-8 rounded-full bg-[#f7941d]/20 hover:bg-[#f7941d]/30 text-[#f7941d] flex items-center justify-center text-xs transition active:scale-90">
+                        <i class="fa-solid fa-dice"></i>
+                    </button>
+                    <button type="button" @click="isChatOpen = false"
+                            class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center text-xs transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Danh sách tin nhắn -->
+            <div x-ref="chatMessagesBox" class="flex-1 p-3.5 overflow-y-auto space-y-3 bg-gradient-to-b from-[#081222] to-[#0d1c33] text-xs">
+                <template x-for="(msg, mIdx) in chatMessages" :key="mIdx">
+                    <div :class="msg.sender === 'user' ? 'flex justify-end' : 'flex justify-start items-start gap-2'">
+                        
+                        <!-- Avatar Bot -->
+                        <template x-if="msg.sender === 'bot'">
+                            <div class="w-7 h-7 rounded-full bg-[#00a8e8]/20 border border-[#00a8e8]/40 text-[#00a8e8] flex items-center justify-center flex-shrink-0 mt-0.5 text-[11px]">
+                                <i class="fa-solid fa-mug-hot"></i>
+                            </div>
+                        </template>
+
+                        <!-- Bong bóng nội dung -->
+                        <div :class="msg.sender === 'user' 
+                                ? 'bg-gradient-to-r from-[#00a8e8] to-blue-600 text-slate-950 font-bold rounded-2xl rounded-tr-sm px-3.5 py-2 max-w-[80%] shadow-md' 
+                                : 'bg-slate-900/95 border border-slate-700/80 text-slate-100 rounded-2xl rounded-tl-sm p-3 max-w-[85%] shadow-md space-y-2.5'">
+                            
+                            <p class="leading-relaxed whitespace-pre-line" x-text="msg.text"></p>
+
+                            <!-- Danh sách thẻ món gợi ý (nếu có) -->
+                            <template x-if="msg.items && msg.items.length > 0">
+                                <div class="space-y-1.5 pt-1 border-t border-slate-800">
+                                    <template x-for="rec in msg.items" :key="rec.id">
+                                        <button type="button" @click="focusMenuItem(rec)"
+                                                class="w-full bg-slate-800/90 hover:bg-slate-800 border border-slate-700 hover:border-[#f7941d] rounded-xl p-2 flex items-center justify-between gap-2 text-left transition group active:scale-[0.98]">
+                                            <div class="min-w-0">
+                                                <span class="block font-extrabold text-white text-[11px] group-hover:text-[#f7941d] truncate" x-text="translateItemName(rec)"></span>
+                                                <span class="block text-[9px] text-cyan-300/90 truncate" x-text="rec.funTag || translateCategory(rec.category)"></span>
+                                            </div>
+                                            <div class="flex items-center gap-1.5 flex-shrink-0">
+                                                <span class="nexa-price-badge text-slate-950 font-black text-[10px] px-2 py-0.5 rounded-full" x-text="formatMenuPrice(rec.price)"></span>
+                                                <i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-slate-400 group-hover:text-white"></i>
+                                            </div>
+                                        </button>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Các nút chọn nhanh tâm trạng / sở thích -->
+            <div class="px-3 py-2 bg-[#071120] border-t border-slate-800/90 flex gap-1.5 overflow-x-auto hide-scrollbar flex-shrink-0">
+                <template x-for="chip in currentQuickChips" :key="chip.id">
+                    <button type="button" @click="handleQuickChip(chip)"
+                            class="px-2.5 py-1 rounded-full bg-slate-800/90 hover:bg-[#00a8e8]/20 border border-slate-700 hover:border-[#00a8e8] text-[10px] font-bold text-cyan-200 whitespace-nowrap transition active:scale-95 flex-shrink-0">
+                        <span x-text="chip.label"></span>
+                    </button>
+                </template>
+            </div>
+
+            <!-- Ô nhập tin nhắn -->
+            <form @submit.prevent="sendUserChat()" class="p-2.5 bg-[#050c17] border-t border-slate-800 flex items-center gap-2 flex-shrink-0">
+                <input type="text" x-model="chatInput" :placeholder="t('chatPlaceholder')"
+                       class="flex-1 bg-slate-900 border border-slate-700 focus:border-[#00a8e8] rounded-full px-3.5 py-2 text-xs text-white placeholder-slate-400 focus:outline-none">
+                <button type="submit"
+                        class="w-9 h-9 rounded-full bg-gradient-to-r from-[#f7941d] to-orange-500 text-slate-950 font-black flex items-center justify-center shadow active:scale-90 transition flex-shrink-0">
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= 6. MODAL MÃ QR CHUYỂN KHOẢN ================= -->
     <div x-show="showQrModal" x-transition.opacity
          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4"
          style="display: none;" @click.self="showQrModal = false">
@@ -417,6 +539,7 @@
                 isLoading: true,
                 searchQuery: '',
                 selectedCategory: 'Tất cả',
+                highlightedItemId: null,
                 menuItems: [],
                 categoriesFromDb: [],
                 storeSettings: {
@@ -435,6 +558,12 @@
                 qrNote: new URLSearchParams(window.location.search).get('table') || '',
                 copiedStk: false,
                 copiedWifi: false,
+
+                // Trạng thái Chatbox Gợi Ý Món Vui Vẻ
+                isChatOpen: false,
+                chatUnread: true,
+                chatInput: '',
+                chatMessages: [],
 
                 // Từ điển giao diện tĩnh VI - EN
                 uiDictionary: {
@@ -455,7 +584,11 @@
                         copyBtn: 'Sao chép STK',
                         copiedBtn: 'Đã chép!',
                         saveQrBtn: 'Mở / Lưu Ảnh QR',
-                        closeBtn: 'Đóng'
+                        closeBtn: 'Đóng',
+                        chatFloatBtn: 'Gợi ý món vui',
+                        chatSubtitle: 'Chuyên gia đọc vị tâm trạng & chọn món',
+                        chatPlaceholder: 'VD: Buồn ngủ, trời lạnh, thèm béo...',
+                        randomTip: 'Tung xúc xắc chọn món ngẫu nhiên'
                     },
                     en: {
                         searchPlaceholder: 'Search drinks, snacks...',
@@ -474,8 +607,36 @@
                         copyBtn: 'Copy No.',
                         copiedBtn: 'Copied!',
                         saveQrBtn: 'Open / Save QR',
-                        closeBtn: 'Close'
+                        closeBtn: 'Close',
+                        chatFloatBtn: 'Drink Advisor',
+                        chatSubtitle: 'Mood reader & fun drink recommender',
+                        chatPlaceholder: 'e.g. Sleepy, chilly weather, sweet...',
+                        randomTip: 'Roll dice for random pick'
                     }
+                },
+
+                // Các nút chọn nhanh trong Chatbox
+                quickChipsData: {
+                    vi: [
+                        { id: 'random', label: '🎲 Chọn bừa cho vui!' },
+                        { id: 'sleepy', label: '⚡ Tỉnh táo leo rank' },
+                        { id: 'chilly', label: '🧣 Đà Lạt se lạnh' },
+                        { id: 'creamy', label: '🧀 Béo ngậy kem muối' },
+                        { id: 'refresh', label: '🧊 Mát lạnh giải nhiệt' },
+                        { id: 'hungry', label: '🍜 Đói bụng ăn vặt' }
+                    ],
+                    en: [
+                        { id: 'random', label: '🎲 Surprise Me!' },
+                        { id: 'sleepy', label: '⚡ Energy Boost' },
+                        { id: 'chilly', label: '🧣 Chilly Weather' },
+                        { id: 'creamy', label: '🧀 Salted Cream & Rich' },
+                        { id: 'refresh', label: '🧊 Fresh & Fruity' },
+                        { id: 'hungry', label: '🍜 Hungry & Snacks' }
+                    ]
+                },
+
+                get currentQuickChips() {
+                    return this.quickChipsData[this.lang] || this.quickChipsData['vi'];
                 },
 
                 // Từ điển tên danh mục VI -> EN
@@ -604,6 +765,9 @@
                 setLang(newLang) {
                     this.lang = newLang;
                     localStorage.setItem('nexa_menu_lang', newLang);
+                    if (this.chatMessages.length <= 1) {
+                        this.initWelcomeChat();
+                    }
                 },
 
                 copyWifiPass() {
@@ -644,6 +808,180 @@
                     let url = `https://img.vietqr.io/image/${bank}-${acc}-qr_only.png?addInfo=${encodeURIComponent(cleanNote)}&accountName=${accName}`;
                     if (amt > 0) url += `&amount=${amt}`;
                     return url;
+                },
+
+                // ================= LOGIC CHATBOX TƯ VẤN & GỢI Ý MÓN VUI VẺ =================
+                toggleChatbox() {
+                    this.isChatOpen = !this.isChatOpen;
+                    if (this.isChatOpen) {
+                        this.chatUnread = false;
+                        if (this.chatMessages.length === 0) {
+                            this.initWelcomeChat();
+                        }
+                        this.scrollChatBottom();
+                    }
+                },
+
+                initWelcomeChat() {
+                    const hour = new Date().getHours();
+                    let greeting = '';
+                    if (this.lang === 'en') {
+                        if (hour < 11) greeting = "Good morning! ☀️ Ready to fuel up before your first match? Tell me your mood or tap a button below!";
+                        else if (hour < 17) greeting = "Hey there! 😎 Afternoon slump hitting hard? Let NEXA Barista mix up the right vibe for you!";
+                        else greeting = "Good evening! 🌙 Chilling in Dalat or grinding rank tonight? Pick a mood below and I'll choose your drink!";
+                    } else {
+                        if (hour < 11) greeting = "Chào buổi sáng! ☀️ Sáng nay bạn muốn nạp năng lượng nhẹ nhàng hay 'bật mode' tỉnh táo hết nấc? Bấm chọn bên dưới để mình phím món chuẩn gu nhé!";
+                        else if (hour < 17) greeting = "Hello người đẹp! 😎 Giữa ngày mà hơi tụt mood thì để NEXA Barista pha cho một ly 'hồi mana' cực dính nha!";
+                        else greeting = "Chào buổi tối Đà Lạt! 🌙 Trời này ngồi chill hay combat cùng đồng đội là hết bài. Bạn đang thèm vị gì để mình gợi ý nè?";
+                    }
+                    this.chatMessages = [{ sender: 'bot', text: greeting, items: [] }];
+                },
+
+                scrollChatBottom() {
+                    this.$nextTick(() => {
+                        const box = this.$refs.chatMessagesBox;
+                        if (box) box.scrollTop = box.scrollHeight;
+                    });
+                },
+
+                pickRandomItems(pool, count = 3) {
+                    const arr = [...pool];
+                    for (let i = arr.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [arr[i], arr[j]] = [arr[j], arr[i]];
+                    }
+                    return arr.slice(0, count);
+                },
+
+                focusMenuItem(item) {
+                    this.selectedCategory = 'Tất cả';
+                    this.searchQuery = item.name;
+                    this.highlightedItemId = item.id;
+                    this.isChatOpen = false;
+                    const board = document.getElementById('menu-board-top');
+                    if (board) board.scrollIntoView({ behavior: 'smooth' });
+                    setTimeout(() => {
+                        if (this.highlightedItemId === item.id) this.highlightedItemId = null;
+                    }, 3500);
+                },
+
+                handleQuickChip(chip) {
+                    this.chatMessages.push({ sender: 'user', text: chip.label });
+                    this.scrollChatBottom();
+                    setTimeout(() => {
+                        this.generateBotReplyByIntent(chip.id);
+                    }, 280);
+                },
+
+                sendUserChat() {
+                    const text = (this.chatInput || '').trim();
+                    if (!text) return;
+                    this.chatMessages.push({ sender: 'user', text });
+                    this.chatInput = '';
+                    this.scrollChatBottom();
+
+                    setTimeout(() => {
+                        this.analyzeAndReply(text);
+                    }, 300);
+                },
+
+                recommendRandomFun() {
+                    if (!this.isChatOpen) this.isChatOpen = true;
+                    const userPrompt = this.lang === 'en' ? '🎲 Roll the dice for me!' : '🎲 Tung xúc xắc chọn giúp tôi!';
+                    this.chatMessages.push({ sender: 'user', text: userPrompt });
+                    setTimeout(() => {
+                        this.generateBotReplyByIntent('random');
+                    }, 250);
+                },
+
+                analyzeAndReply(rawText) {
+                    const q = rawText.toLowerCase();
+                    if (/(buồn ngủ|tỉnh|cà phê|cafe|café|đắng|mệt|ngủ gật|sleepy|tired|coffee|rank|game|energy)/.test(q)) {
+                        return this.generateBotReplyByIntent('sleepy');
+                    }
+                    if (/(lạnh|ấm|nóng|đà lạt|mưa|cacao|socola|chilly|cold|warm|hot|cacao)/.test(q)) {
+                        return this.generateBotReplyByIntent('chilly');
+                    }
+                    if (/(béo|ngậy|kem|muối|ngọt|matcha|bạc xỉu|sữa|cream|sweet|rich|milk)/.test(q)) {
+                        return this.generateBotReplyByIntent('creamy');
+                    }
+                    if (/(mát|nóng nực|khát|trà|soda|ép|trái cây|chua|fresh|fruit|tea|juice|soda|thirst)/.test(q)) {
+                        return this.generateBotReplyByIntent('refresh');
+                    }
+                    if (/(đói|ăn|mì|bánh tráng|vặt|nhai|hungry|food|snack|noodle)/.test(q)) {
+                        return this.generateBotReplyByIntent('hungry');
+                    }
+                    // Tìm trực tiếp tên món khách nhắc tới
+                    const directMatches = this.menuItems.filter(m =>
+                        (m.name || '').toLowerCase().includes(q) ||
+                        this.translateItemName(m).toLowerCase().includes(q)
+                    );
+                    if (directMatches.length > 0) {
+                        const msg = this.lang === 'en'
+                            ? "Aha! Good taste! Here is what we have matching your craving (tap any item to highlight it on the menu):"
+                            : "Chuẩn bài luôn! Quán đang có sẵn chân ái của bạn đây (chạm vào món để xem ngay trên bảng menu nha):";
+                        this.chatMessages.push({ sender: 'bot', text: msg, items: directMatches.slice(0, 4) });
+                        this.scrollChatBottom();
+                        return;
+                    }
+                    return this.generateBotReplyByIntent('random');
+                },
+
+                generateBotReplyByIntent(intent) {
+                    const all = (this.menuItems || []).filter(m => !(m.category || '').toLowerCase().includes('thuốc'));
+                    if (all.length === 0) return;
+
+                    let filtered = [];
+                    let replyText = '';
+
+                    if (intent === 'sleepy') {
+                        filtered = all.filter(m => /cà phê|café|cafe|bò húc|sting/i.test((m.name || '') + ' ' + (m.category || '')));
+                        const jokesVi = [
+                            "Pin yếu thì phải sạc liền! ⚡ Làm một ly đậm đà bên dưới là mắt sáng hơn đèn pha, combat auto thắng nha:",
+                            "Cơn buồn ngủ chỉ là tạm thời, chuỗi thắng mới là mãi mãi! 🚀 Thử ngay mấy 'bình mana' cực mạnh này:"
+                        ];
+                        const jokesEn = [
+                            "Low battery detected! ⚡ Grab one of these power-ups and your focus will lock right in:",
+                            "Sleepiness is temporary, victory is forever! 🚀 Try these high-energy picks:"
+                        ];
+                        replyText = this.lang === 'en' ? jokesEn[Math.floor(Math.random() * jokesEn.length)] : jokesVi[Math.floor(Math.random() * jokesVi.length)];
+                    } else if (intent === 'chilly') {
+                        filtered = all.filter(m => /cacao|nóng|cà phê sữa|matcha|chanh/i.test((m.name || '') + ' ' + (m.category || '')));
+                        replyText = this.lang === 'en'
+                            ? "Dalat breeze calling for something cozy? 🧣 Wrap your hands around one of these warm & comforting favorites:"
+                            : "Thời tiết Đà Lạt se lạnh mà ôm ly này thì ấm từ tim ra tới đầu ngón tay luôn 🧣 Gợi ý cực hợp vibe cho bạn:";
+                    } else if (intent === 'creamy') {
+                        filtered = all.filter(m => /kem muối|muối|latte|bạc xỉu|cacao|matcha|flan|yogurt|yaourt/i.test((m.name || '') + ' ' + (m.category || '')));
+                        replyText = this.lang === 'en'
+                            ? "Team 'creamy & dreamy' spotted! 🧀 Here are our best-selling salted cream & velvety picks:"
+                            : "Bắt sóng ngay đồng đội hệ 'béo ngậy cuốn lưỡi'! 🧀 Mấy món kem muối & latte nhà NEXA đang làm mưa làm gió nè:";
+                    } else if (intent === 'refresh') {
+                        filtered = all.filter(m => /trà|soda|ép|yogurt|yaourt|chanh/i.test((m.category || '') + ' ' + (m.name || '')));
+                        replyText = this.lang === 'en'
+                            ? "Need a cool breeze in a glass? 🧊 Fresh, fruity, and guaranteed to boost your mood:"
+                            : "Giải nhiệt cuộc sống tức thì! 🧊 Thanh mát, chua ngọt dịu nhẹ, uống một ngụm là sảng khoái cả buổi:";
+                    } else if (intent === 'hungry') {
+                        filtered = all.filter(m => /ăn|mì|bánh tráng|tóp mỡ/i.test((m.category || '') + ' ' + (m.name || '')));
+                        replyText = this.lang === 'en'
+                            ? "Hungry tummy makes bad decisions! 🍜 Refuel right away with our signature snacks:"
+                            : "Có thực mới vực được đạo! 🍜 Bụng đang biểu tình thì triển ngay combo nhâm nhi siêu cuốn của quán:";
+                    } else {
+                        filtered = all;
+                        const funLinesVi = [
+                            "Vũ trụ đã gửi tín hiệu! 🎲 Hôm nay định mệnh gọi tên 3 siêu phẩm này dành riêng cho bạn (chạm để xem trên menu):",
+                            "Khó chọn quá thì để 'nhân phẩm' quyết định! ✨ Thử ngay một trong 3 món đang được order nhiều nhất hôm nay:"
+                        ];
+                        const funLinesEn = [
+                            "The universe has spoken! 🎲 Fate picked these 3 crowd-favorites for you today:",
+                            "Can't decide? Let destiny pick! ✨ Here are 3 top-ordered items right now:"
+                        ];
+                        replyText = this.lang === 'en' ? funLinesEn[Math.floor(Math.random() * funLinesEn.length)] : funLinesVi[Math.floor(Math.random() * funLinesVi.length)];
+                    }
+
+                    const finalPool = filtered.length > 0 ? filtered : all;
+                    const chosen = this.pickRandomItems(finalPool, 3);
+                    this.chatMessages.push({ sender: 'bot', text: replyText, items: chosen });
+                    this.scrollChatBottom();
                 },
 
                 t(key) {
