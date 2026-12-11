@@ -138,12 +138,12 @@
     <i class="fa-solid fa-gear"></i> Cài đặt
 </button>
 </div>
-<!-- ================= ĐẶT NÚT CHUÔNG TẠI ĐÂY ================= -->
-        <button @click="showCustomerOrderModal = true" class="relative px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow">
-            <i class="fa-solid fa-bell text-sm" :class="pendingCustomerOrders.length > 0 ? 'animate-bounce' : ''"></i>
-            <span>Đơn Khách Gọi</span>
-            <template x-if="pendingCustomerOrders.length > 0">
-                <span class="absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-white animate-pulse" x-text="pendingCustomerOrders.length"></span>
+<!-- ================= NÚT THÔNG BÁO DUYỆT VOUCHER MAPS ================= -->
+        <button @click="showMapsVoucherModal = true" class="relative px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-star text-amber-300 text-sm" :class="pendingMapsVouchers.length > 0 ? 'animate-spin' : ''"></i>
+            <span>Voucher Maps</span>
+            <template x-if="pendingMapsVouchers.length > 0">
+                <span class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-white animate-bounce" x-text="pendingMapsVouchers.length"></span>
             </template>
         </button>
         <!-- Phải: Ca & User -->
@@ -2369,64 +2369,73 @@
                 <span>Tổng tiền hàng:</span>
                 <span class="font-bold text-sm text-slate-800" x-text="subTotal().toLocaleString() + 'đ'"></span>
             </div>
-            <!-- Thêm vào bên trong Modal Thanh Toán (index.html) -->
-<div class="pt-2 border-t border-slate-200">
-    <label class="block text-xs font-bold text-slate-700 mb-1">Mã quà tặng / Voucher từ Mini Game:</label>
-    <div class="flex gap-1.5">
-        <input type="text" x-model="giftVoucherCode" placeholder="Nhập mã (VD: HC123456)..." class="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono uppercase focus:outline-none focus:border-[#0072bc]">
-        <button type="button" @click="applyGiftVoucher()" class="px-3 py-1.5 bg-[#0072bc] hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition">Áp dụng</button>
-    </div>
-    
-    <!-- Hiển thị thông báo nếu mã hợp lệ -->
-    <template x-if="appliedVoucherInfo">
-        <div class="mt-1.5 p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex justify-between items-center">
-            <span class="font-bold" x-text="'Đã áp dụng: ' + appliedVoucherInfo.name"></span>
-            <button type="button" @click="removeGiftVoucher()" class="text-rose-600 hover:text-rose-800 font-bold text-xs"><i class="fa-solid fa-xmark"></i> Hủy</button>
-        </div>
-    </template>
-</div>
+            <!-- Khối nhập Mã Voucher Đánh Giá Maps / Mini Game -->
+            <div class="pt-2 border-t border-slate-200">
+                <div class="flex justify-between items-center mb-1">
+                    <label class="block text-xs font-bold text-slate-700">Mã Voucher Maps / Quà tặng:</label>
+                    <button type="button" @click="showMapsVoucherModal = true" class="text-[11px] font-bold text-emerald-600 hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-star text-amber-500"></i> Cấp & Áp dụng nhanh tại quầy
+                    </button>
+                </div>
+                <div class="flex gap-1.5">
+                    <input type="text" x-model="giftVoucherCode" @keyup.enter="applyGiftVoucher()" placeholder="Nhập mã (VD: MAPS1234, HC1234)..." class="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono uppercase focus:outline-none focus:border-[#0072bc]">
+                    <button type="button" @click="applyGiftVoucher()" class="px-3 py-1.5 bg-[#0072bc] hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition">Áp dụng</button>
+                </div>
+                
+                <!-- Hiển thị thông báo nếu mã hợp lệ -->
+                <template x-if="appliedVoucherInfo">
+                    <div class="mt-1.5 p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex justify-between items-center">
+                        <span class="font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-ticket text-emerald-600"></i>
+                            <span x-text="'[' + appliedVoucherInfo.code + '] ' + appliedVoucherInfo.name"></span>
+                        </span>
+                        <button type="button" @click="removeGiftVoucher()" class="text-rose-600 hover:text-rose-800 font-bold text-xs"><i class="fa-solid fa-xmark"></i> Hủy</button>
+                    </div>
+                </template>
+            </div>
+
             <!-- Khối Giảm Giá (% hoặc VNĐ) -->
             <div class="pt-2 border-t border-slate-200">
-    <!-- Hiển thị badge nếu đang ăn theo Khuyến Mãi Hệ Thống -->
-    <template x-if="matchedPromotion">
-        <div class="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-xs flex justify-between items-center mb-1.5">
-            <span class="font-bold text-emerald-800 flex items-center gap-1">
-                <i class="fa-solid fa-gift text-emerald-600"></i>
-                <span x-text="'Áp dụng KM: ' + matchedPromotion.name + ' (-' + matchedPromotion.discountPercent + '%)'"></span>
-            </span>
-            <span class="font-black text-rose-600" x-text="'-' + discountCalculated.toLocaleString() + 'đ'"></span>
-        </div>
-    </template>
-
-    <!-- Khối chỉnh giảm giá thủ công (chỉ hiện khi không có khuyến mãi tự động) -->
-    <template x-if="!matchedPromotion">
-        <div>
-            <div class="flex justify-between items-center mb-1.5">
-                <span class="text-xs font-bold text-slate-700">Chiết khấu / Giảm giá thủ công:</span>
-                <div class="flex gap-1 bg-white p-0.5 border rounded-lg text-xs font-bold">
-                    <button type="button" @click="discountType = 'percent'" :class="discountType === 'percent' ? 'bg-[#0072bc] text-white' : 'text-slate-600'" class="px-2 py-0.5 rounded transition">%</button>
-                    <button type="button" @click="discountType = 'amount'" :class="discountType === 'amount' ? 'bg-[#0072bc] text-white' : 'text-slate-600'" class="px-2 py-0.5 rounded transition">VNĐ</button>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <template x-if="discountType === 'percent'">
-                    <div class="flex items-center gap-1.5 flex-1">
-                        <input type="number" x-model.number="discountPercent" min="0" max="100" placeholder="0" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-right focus:outline-none focus:border-[#0072bc]">
-                        <span class="text-xs font-bold text-slate-500">%</span>
+                <!-- Hiển thị badge nếu đang ăn theo Khuyến Mãi Hệ Thống (và chưa dùng Voucher) -->
+                <template x-if="matchedPromotion && !appliedVoucherInfo">
+                    <div class="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-xs flex justify-between items-center mb-1.5">
+                        <span class="font-bold text-emerald-800 flex items-center gap-1">
+                            <i class="fa-solid fa-gift text-emerald-600"></i>
+                            <span x-text="'Áp dụng KM: ' + matchedPromotion.name + ' (-' + matchedPromotion.discountPercent + '%)'"></span>
+                        </span>
+                        <span class="font-black text-rose-600" x-text="'-' + discountCalculated.toLocaleString() + 'đ'"></span>
                     </div>
                 </template>
-                <template x-if="discountType === 'amount'">
-                    <div class="flex items-center gap-1.5 flex-1">
-                        <input type="number" x-model.number="discountAmount" min="0" placeholder="0" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-right focus:outline-none focus:border-[#0072bc]">
-                        <span class="text-xs font-bold text-slate-500">đ</span>
+
+                <!-- Khối chỉnh giảm giá thủ công (chỉ hiện khi không có khuyến mãi tự động & không dùng Voucher) -->
+                <template x-if="!matchedPromotion && !appliedVoucherInfo">
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-xs font-bold text-slate-700">Chiết khấu / Giảm giá thủ công:</span>
+                            <div class="flex gap-1 bg-white p-0.5 border rounded-lg text-xs font-bold">
+                                <button type="button" @click="discountType = 'percent'" :class="discountType === 'percent' ? 'bg-[#0072bc] text-white' : 'text-slate-600'" class="px-2 py-0.5 rounded transition">%</button>
+                                <button type="button" @click="discountType = 'amount'" :class="discountType === 'amount' ? 'bg-[#0072bc] text-white' : 'text-slate-600'" class="px-2 py-0.5 rounded transition">VNĐ</button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <template x-if="discountType === 'percent'">
+                                <div class="flex items-center gap-1.5 flex-1">
+                                    <input type="number" x-model.number="discountPercent" min="0" max="100" placeholder="0" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-right focus:outline-none focus:border-[#0072bc]">
+                                    <span class="text-xs font-bold text-slate-500">%</span>
+                                </div>
+                            </template>
+                            <template x-if="discountType === 'amount'">
+                                <div class="flex items-center gap-1.5 flex-1">
+                                    <input type="number" x-model.number="discountAmount" min="0" placeholder="0" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-right focus:outline-none focus:border-[#0072bc]">
+                                    <span class="text-xs font-bold text-slate-500">đ</span>
+                                </div>
+                            </template>
+                            <span class="text-xs text-rose-600 font-bold whitespace-nowrap" x-text="'-' + discountCalculated.toLocaleString() + 'đ'"></span>
+                        </div>
                     </div>
                 </template>
-                <span class="text-xs text-rose-600 font-bold whitespace-nowrap" x-text="'-' + discountCalculated.toLocaleString() + 'đ'"></span>
             </div>
-        </div>
-    </template>
-</div>
 
             <!-- Tổng Cần Thanh Toán -->
             <div class="flex justify-between items-center text-sm font-black text-slate-900 border-t border-slate-200 pt-2">
@@ -2865,48 +2874,148 @@
         </form>
     </div>
 </div>
-<!-- ================= ĐẶT MODAL DUYỆT ĐƠN TẠI ĐÂY ================= -->
-    <div x-show="showCustomerOrderModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm" style="display: none;">
-        <div class="bg-white w-full max-w-md p-5 rounded-2xl shadow-2xl space-y-4">
-            <div class="flex justify-between items-center border-b pb-2">
+<!-- ================= MODAL XÁC NHẬN CẤP VOUCHER ĐÁNH GIÁ GOOGLE MAPS ================= -->
+    <div x-show="showMapsVoucherModal" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" style="display: none;">
+        <div class="bg-white w-full max-w-lg p-5 rounded-2xl shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+            <!-- Header -->
+            <div class="flex justify-between items-center border-b pb-2.5 flex-shrink-0">
                 <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-qrcode text-[#0072bc]"></i> Đơn Khách Tự Quét Mã Gọi Món
+                    <i class="fa-solid fa-map-location-dot text-emerald-600 text-base"></i>
+                    Xác Nhận Cấp Voucher Đánh Giá Google Maps
                 </h3>
-                <button @click="showCustomerOrderModal = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                <button @click="showMapsVoucherModal = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-base"></i></button>
             </div>
 
-            <div class="space-y-3 max-h-80 overflow-y-auto">
-                <template x-if="pendingCustomerOrders.length === 0">
-                    <p class="text-center text-xs text-slate-400 py-6">Hiện không có đơn gọi món nào đang chờ duyệt.</p>
+            <!-- Khối 1: Cấp nhanh trực tiếp tại quầy (khi khách đưa điện thoại xem đánh giá) -->
+            <div class="bg-emerald-50/70 border border-emerald-200 p-3 rounded-xl space-y-2 flex-shrink-0">
+                <p class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-bolt text-amber-500"></i> Cấp mã trực tiếp tại quầy (Khách đưa ĐT xem đánh giá):
+                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select x-model="mapsApproveForm.discountType" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold">
+                        <option value="percent">Giảm theo %</option>
+                        <option value="amount">Giảm tiền mặt (VNĐ)</option>
+                    </select>
+                    <input type="number" x-model.number="mapsApproveForm.discountValue" min="1" placeholder="VD: 10 hoặc 15000" class="w-28 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-black text-[#0072bc]">
+                    <button type="button" @click="createDirectMapsVoucher()" class="flex-1 py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition shadow-sm flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-ticket"></i> Tạo Mã & Áp Dụng Ngay
+                    </button>
+                </div>
+            </div>
+
+            <!-- Khối 2: Chia 2 Tab gọn gàng (Chờ duyệt | Mã đã cấp chưa dùng) -->
+            <div class="flex items-center justify-between gap-2 border-b pb-2 flex-shrink-0">
+                <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl">
+                    <button type="button" @click="mapsVoucherTab = 'pending'"
+                            :class="mapsVoucherTab === 'pending' ? 'bg-white text-amber-700 shadow-sm' : 'text-slate-600 hover:text-slate-800'"
+                            class="px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+                        <span>Chờ duyệt</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-black"
+                              :class="pendingMapsVouchers.length > 0 ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600'"
+                              x-text="pendingMapsVouchers.length"></span>
+                    </button>
+                    <button type="button" @click="mapsVoucherTab = 'approved'"
+                            :class="mapsVoucherTab === 'approved' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-800'"
+                            class="px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+                        <span>Mã đã cấp (chưa dùng)</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800"
+                              x-text="approvedMapsVouchers.length"></span>
+                    </button>
+                </div>
+                <template x-if="mapsVoucherTab === 'approved' && approvedMapsVouchers.length > 0">
+                    <button type="button" @click="clearAllApprovedMapsVouchers()" class="text-[11px] font-bold text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 transition">
+                        <i class="fa-solid fa-trash-can mr-1"></i>Xóa tất cả
+                    </button>
                 </template>
+            </div>
 
-                <template x-for="pOrder in pendingCustomerOrders" :key="pOrder.tableId">
-                    <div class="border border-amber-300 bg-amber-50/50 p-3 rounded-xl space-y-2">
-                        <div class="flex justify-between items-center">
-                            <strong class="text-xs text-slate-800 font-black" x-text="pOrder.tableName"></strong>
-                            <span class="text-[10px] text-amber-700 bg-amber-100 px-2 py-0.5 rounded font-bold">Chờ tiếp nhận</span>
-                        </div>
+            <div class="flex-1 overflow-y-auto cukcuk-scroll space-y-2 pr-1">
+                <!-- TAB 1: YÊU CẦU CHỜ DUYỆT -->
+                <template x-if="mapsVoucherTab === 'pending'">
+                    <div class="space-y-2.5">
+                        <template x-if="pendingMapsVouchers.length === 0">
+                            <div class="text-center py-8 text-xs text-slate-400 border border-dashed rounded-xl">
+                                Không có yêu cầu nào đang chờ duyệt.
+                            </div>
+                        </template>
 
-                        <div class="text-xs space-y-1 bg-white p-2 rounded-lg border border-slate-200">
-                            <template x-for="it in pOrder.items" :key="it.name">
-                                <div class="flex justify-between">
-                                    <span x-text="it.qty + 'x ' + it.name"></span>
-                                    <span class="font-bold" x-text="(it.price * it.qty).toLocaleString() + 'đ'"></span>
+                        <template x-for="v in pendingMapsVouchers" :key="v.id">
+                            <div class="p-3 rounded-xl border bg-amber-50/60 border-amber-300 space-y-2">
+                                <div class="flex justify-between items-start gap-2">
+                                    <div>
+                                        <p class="font-bold text-xs text-slate-800" x-text="v.customerName || v.tableName || 'Khách đánh giá Maps'"></p>
+                                        <p class="text-[10px] text-slate-500" x-text="v.createdAt ? new Date(v.createdAt).toLocaleString('vi-VN') : ''"></p>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-200 text-amber-900">Chờ duyệt</span>
                                 </div>
-                            </template>
-                            <template x-if="pOrder.note">
-                                <p class="text-[11px] text-rose-600 italic pt-1 border-t">Ghi chú: <span x-text="pOrder.note"></span></p>
-                            </template>
-                        </div>
 
-                        <div class="flex justify-end gap-2 pt-1">
-                            <button @click="rejectCustomerOrder(pOrder)" class="px-3 py-1 bg-slate-200 text-slate-700 rounded-lg text-xs font-bold">Từ chối</button>
-                            <button @click="acceptCustomerOrder(pOrder)" class="px-4 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                                <i class="fa-solid fa-check"></i> Tiếp Nhận Phục Vụ
-                            </button>
-                        </div>
+                                <template x-if="v.proofImage">
+                                    <a :href="v.proofImage" target="_blank" class="inline-block">
+                                        <img :src="v.proofImage" alt="Ảnh đánh giá Maps" class="max-h-28 rounded-lg border object-contain bg-white">
+                                    </a>
+                                </template>
+
+                                <div class="pt-1.5 border-t border-amber-200/70 flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <select x-model="v.discountType" x-init="v.discountType = v.discountType || 'percent'" class="px-2 py-1 bg-white border rounded text-xs font-semibold">
+                                            <option value="percent">Giảm %</option>
+                                            <option value="amount">Giảm tiền</option>
+                                        </select>
+                                        <input type="number" x-model.number="v.discountValue" x-init="v.discountValue = v.discountValue || 10" class="w-20 px-2 py-1 bg-white border rounded text-xs font-bold text-[#0072bc]">
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <button type="button" @click="rejectMapsVoucher(v)" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold">Từ chối</button>
+                                        <button type="button" @click="approveMapsVoucher(v)" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm">
+                                            <i class="fa-solid fa-check"></i> Duyệt & Cấp Mã
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
                     </div>
                 </template>
+
+                <!-- TAB 2: DANH SÁCH MÃ ĐÃ CẤP (GỌN GÀNG 1 DÒNG, TỰ XÓA KHI DÙNG XONG HOẶC CÓ NÚT XÓA) -->
+                <template x-if="mapsVoucherTab === 'approved'">
+                    <div class="space-y-1.5">
+                        <template x-if="approvedMapsVouchers.length === 0">
+                            <div class="text-center py-8 text-xs text-slate-400 border border-dashed rounded-xl">
+                                Chưa có mã voucher nào đang hoạt động (các mã đã dùng sẽ tự động xóa).
+                            </div>
+                        </template>
+
+                        <template x-for="v in approvedMapsVouchers" :key="v.id">
+                            <div class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white flex items-center justify-between gap-2 transition">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono font-black text-[#0072bc] text-xs" x-text="v.code"></span>
+                                        <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold"
+                                              x-text="v.discountType === 'amount' ? ('-' + Number(v.discountValue || 0).toLocaleString() + 'đ') : ('-' + (v.discountValue || 10) + '%')"></span>
+                                        <span class="text-[11px] font-semibold text-slate-700 truncate" x-text="v.customerName"></span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400 mt-0.5" x-text="v.createdAt ? new Date(v.createdAt).toLocaleString('vi-VN') : ''"></p>
+                                </div>
+
+                                <div class="flex items-center gap-1.5 flex-shrink-0">
+                                    <template x-if="showPaymentModal">
+                                        <button type="button" @click="giftVoucherCode = v.code; applyGiftVoucher(); showMapsVoucherModal = false;"
+                                                class="px-2.5 py-1 bg-[#0072bc] hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold">
+                                            Áp dụng
+                                        </button>
+                                    </template>
+                                    <button type="button" @click="deleteMapsVoucher(v)" title="Xóa mã voucher này"
+                                            class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:border-rose-200 text-slate-400 hover:text-rose-600 flex items-center justify-center transition">
+                                        <i class="fa-solid fa-trash-can text-[11px]"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t flex-shrink-0">
+                <button @click="showMapsVoucherModal = false" class="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700">Đóng</button>
             </div>
         </div>
     </div>
