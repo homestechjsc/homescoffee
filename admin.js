@@ -223,6 +223,10 @@ function cafeApp() {
         surcharge: 0,
         paymentMethod: 'Tiền mặt',
         orderNote: '',
+        showItemNoteModal: false,
+        editingItemNoteIndex: null,
+        itemNoteText: '',
+        quickNoteTags: ['Ít đá', 'Không đá', 'Nhiều đá', 'Ít ngọt', 'Không đường', 'Nhiều sữa', 'Mang về', 'Nóng'],
         customerGivenMoney: 0,
         showPaymentModal: false,
         showBillModal: false,
@@ -870,12 +874,44 @@ deleteSingleLog(id) {
 
         addToOrder(item) {
             if (!this.selectedTable) { alert('Vui lòng chọn một bàn trước khi gọi món!'); return; }
-            let existing = this.currentOrder.items.find(i => i.name === item.name && !i.isGift);
+            // Chỉ gộp số lượng nếu cùng tên món và KHÔNG có ghi chú riêng
+            let existing = this.currentOrder.items.find(i => i.name === item.name && !i.isGift && !(i.note && i.note.trim()));
             if (existing) existing.qty++;
-            else this.currentOrder.items.push({ ...item, qty: 1 });
+            else this.currentOrder.items.push({ ...item, qty: 1, note: '' });
             
             this.tableOrders[this.selectedTable.id] = [...this.currentOrder.items];
             db.ref('tableOrders/' + this.selectedTable.id).set(this.currentOrder.items);
+        },
+
+        openItemNoteModal(index) {
+            const item = this.currentOrder.items[index];
+            if (!item) return;
+            this.editingItemNoteIndex = index;
+            this.itemNoteText = item.note || '';
+            this.showItemNoteModal = true;
+        },
+
+        toggleQuickNoteTag(tag) {
+            let current = (this.itemNoteText || '').trim();
+            let parts = current ? current.split(',').map(s => s.trim()).filter(Boolean) : [];
+            const idx = parts.findIndex(p => p.toLowerCase() === tag.toLowerCase());
+            if (idx !== -1) {
+                parts.splice(idx, 1);
+            } else {
+                parts.push(tag);
+            }
+            this.itemNoteText = parts.join(', ');
+        },
+
+        saveItemNote() {
+            if (this.editingItemNoteIndex === null) return;
+            this.currentOrder.items[this.editingItemNoteIndex].note = (this.itemNoteText || '').trim();
+            if (this.selectedTable) {
+                this.tableOrders[this.selectedTable.id] = [...this.currentOrder.items];
+                db.ref('tableOrders/' + this.selectedTable.id).set(this.currentOrder.items);
+            }
+            this.showItemNoteModal = false;
+            this.editingItemNoteIndex = null;
         },
         
         updateQty(index, change) {
@@ -1086,7 +1122,7 @@ finalTotal() {
             }
 
             // 5. Gửi thông báo Bot Telegram
-            const itemsText = orderData.items.map(i => `• ${i.qty}x ${i.name}`).join('\n');
+            const itemsText = orderData.items.map(i => `• ${i.qty}x ${i.name}${i.note ? ` <i>(${i.note})</i>` : ''}`).join('\n');
             const voucherText = this.appliedVoucherInfo ? `\n🎁 Mã quà tặng: <b>${this.appliedVoucherInfo.code}</b> (${this.appliedVoucherInfo.name})` : '';
             const teleMsg = `💰 <b>ĐƠN HÀNG MỚI HOÀN TẤT</b>\n🏠 Quán: <b>${this.storeSettings.storeName}</b>\n🪑 Bàn: <b>${orderData.table}</b> (${orderData.area})\n💵 Tổng tiền: <b>${finalAmt.toLocaleString()}đ</b> (${orderData.paymentMethod})${voucherText}\n👤 Thu ngân: ${orderData.cashier}\n📋 Chi tiết:\n${itemsText}\n⏰ ${new Date().toLocaleString('vi-VN')}`;
             this.sendTelegramMessage(teleMsg);
@@ -1157,7 +1193,7 @@ finalTotal() {
             const sourceItems = this.tableOrders[this.sourceTableIdForMerge] || [];
 
             sourceItems.forEach(sItem => {
-                let existing = this.currentOrder.items.find(i => i.name === sItem.name && !i.isGift);
+                let existing = this.currentOrder.items.find(i => i.name === sItem.name && !i.isGift && (i.note || '') === (sItem.note || ''));
                 if (existing) existing.qty = Number(existing.qty) + Number(sItem.qty);
                 else this.currentOrder.items.push({ ...sItem });
             });
@@ -1201,7 +1237,7 @@ finalTotal() {
 
             let targetOrders = this.tableOrders[targetTbl.id] || [];
             itemsToMove.forEach(mItem => {
-                let existing = targetOrders.find(i => i.name === mItem.name && !i.isGift);
+                let existing = targetOrders.find(i => i.name === mItem.name && !i.isGift && (i.note || '') === (mItem.note || ''));
                 if (existing) existing.qty = Number(existing.qty) + Number(mItem.qty);
                 else targetOrders.push({ ...mItem });
             });
@@ -1386,7 +1422,7 @@ finalTotal() {
 
             let currentTableItems = this.tableOrders[targetTableId] || [];
             order.items.forEach(newItem => {
-                let exist = currentTableItems.find(i => i.name === newItem.name && !i.isGift);
+                let exist = currentTableItems.find(i => i.name === newItem.name && !i.isGift && (i.note || '') === (newItem.note || ''));
                 if (exist) {
                     exist.qty = Number(exist.qty) + Number(newItem.qty);
                 } else {
