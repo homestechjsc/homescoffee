@@ -61,7 +61,7 @@
 
         <div class="max-w-7xl mx-auto px-3.5 sm:px-5 pt-3.5 pb-3 space-y-3">
             
-            <!-- HÀNG 1: LOGO + TÊN QUÁN + CHUYỂN NGÔN NGỮ (GỌN 1 HÀNG DUY NHẤT) -->
+            <!-- HÀNG 1: LOGO + TÊN QUÁN + CHUYỂN NGÔN NGỮ -->
             <div class="flex items-center justify-between gap-2.5">
                 <!-- Logo & Thương hiệu -->
                 <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
@@ -100,6 +100,36 @@
                         </button>
                     </div>
                 </div>
+            </div>
+
+            <!-- BANNER NHẬN VOUCHER 10% KHI ĐÁNH GIÁ 5 SAO GOOGLE MAPS -->
+            <div @click="openReviewModal()"
+                 class="cursor-pointer rounded-2xl bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-yellow-500/20 hover:from-amber-500/30 hover:to-yellow-500/30 border border-amber-400/50 px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition active:scale-[0.99] shadow-md">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 flex items-center justify-center flex-shrink-0 shadow">
+                        <i class="fa-solid fa-star text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[11px] sm:text-xs font-black text-amber-300 uppercase tracking-wide" x-text="t('promoBannerTitle')"></span>
+                            <template x-if="savedVoucher && savedVoucher.status === 'approved'">
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[9px] font-black uppercase" x-text="t('voucherApprovedBadge')"></span>
+                            </template>
+                            <template x-if="savedVoucher && savedVoucher.status === 'pending'">
+                                <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[9px] font-black uppercase animate-pulse" x-text="t('voucherPendingBadge')"></span>
+                            </template>
+                            <template x-if="savedVoucher && savedVoucher.status === 'used'">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-600/40 border border-slate-500 text-slate-300 text-[9px] font-black uppercase" x-text="t('voucherUsedBadge')"></span>
+                            </template>
+                        </div>
+                        <p class="text-[10px] sm:text-[11px] text-slate-200 truncate"
+                           x-text="savedVoucher ? (t('yourVoucherCode') + ': ' + savedVoucher.code) : t('promoBannerDesc')"></p>
+                    </div>
+                </div>
+                <span class="px-2.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-[10px] sm:text-xs whitespace-nowrap flex items-center gap-1 shadow flex-shrink-0">
+                    <span x-text="savedVoucher ? t('viewVoucherBtn') : t('claimNowBtn')"></span>
+                    <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                </span>
             </div>
 
             <!-- HÀNG 2: THANH TIỆN ÍCH NHANH (WIFI + CHUYỂN KHOẢN QR) & TÌM KIẾM -->
@@ -295,7 +325,7 @@
     </main>
 
     <!-- ================= 3. FOOTER THÔNG TIN QUÁN ================= -->
-    <footer class="nexa-dark-header text-slate-400 border-t border-slate-800 py-5 px-4 mt-6 pb-28 sm:pb-8">
+    <footer class="nexa-dark-header text-slate-400 border-t border-slate-800 py-5 px-4 mt-6 pb-36 sm:pb-8">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-4">
                 <span class="flex items-center gap-1.5 text-slate-200 font-bold">
@@ -311,36 +341,338 @@
 
             <div class="text-center sm:text-right text-[11px] space-y-0.5">
                 <p class="text-slate-300 font-semibold" x-text="(storeSettings.address || '41/2 Đinh Tiên Hoàng, Đà Lạt') + ' • Hotline: ' + (storeSettings.phone || '0972.023.222')"></p>
-                <p class="text-slate-500" x-text="t('footerSyncNote')"></p>
+                <p class="text-slate-500">
+                    <span x-text="t('footerSyncNote')"></span>
+                    <button type="button" @click="openStaffReviewManager()" class="ml-2 text-slate-600 hover:text-amber-400 underline transition" title="Dành cho nhân viên quầy duyệt Voucher">
+                        [Quầy duyệt Voucher]
+                    </button>
+                </p>
             </div>
         </div>
     </footer>
 
-    <!-- ================= 4. CỤM NÚT NỔI GÓC DƯỚI (CHATBOX GỢI Ý + QR THANH TOÁN) ================= -->
-    <div class="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2.5">
+    <!-- ================= 4. CỤM NÚT NỔI GÓC DƯỚI (VOUCHER 5* + CHATBOX + QR) ================= -->
+    <div class="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
         
+        <!-- Nút mở Ưu đãi Đánh giá 5* Google Maps -->
+        <button type="button" @click="openReviewModal()"
+                class="bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 hover:brightness-110 text-slate-950 px-3.5 py-2 rounded-full shadow-[0_8px_22px_rgba(245,158,11,0.45)] border border-amber-200 flex items-center gap-1.5 font-black text-[11px] active:scale-95 transition">
+            <i class="fa-solid fa-star text-xs"></i>
+            <span x-text="savedVoucher ? ('Voucher: ' + savedVoucher.code) : t('reviewFloatBtn')"></span>
+        </button>
+
         <!-- Nút mở Chatbox Tư Vấn Món Vui Vẻ -->
         <button type="button" @click="toggleChatbox()"
-                class="animate-float bg-gradient-to-r from-[#00a8e8] via-blue-600 to-indigo-600 hover:brightness-110 text-white px-4 py-2.5 rounded-full shadow-[0_8px_25px_rgba(0,168,232,0.45)] border border-cyan-300/50 flex items-center gap-2 font-black text-xs active:scale-95 transition relative">
-            <span class="w-6 h-6 rounded-full bg-white text-[#0072bc] flex items-center justify-center text-xs shadow-sm">
+                class="animate-float bg-gradient-to-r from-[#00a8e8] via-blue-600 to-indigo-600 hover:brightness-110 text-white px-3.5 py-2 rounded-full shadow-[0_8px_22px_rgba(0,168,232,0.45)] border border-cyan-300/50 flex items-center gap-2 font-black text-[11px] active:scale-95 transition relative">
+            <span class="w-5 h-5 rounded-full bg-white text-[#0072bc] flex items-center justify-center text-[10px] shadow-sm">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
             </span>
             <span x-text="t('chatFloatBtn')"></span>
-            <span x-show="!isChatOpen && chatUnread" class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#f7941d] border-2 border-slate-950 animate-ping"></span>
-            <span x-show="!isChatOpen && chatUnread" class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#f7941d] border-2 border-slate-950"></span>
+            <span x-show="!isChatOpen && chatUnread" class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[#f7941d] border-2 border-slate-950"></span>
         </button>
 
         <!-- Nút mở QR Thanh toán nhanh -->
         <template x-if="storeSettings.bankAccount">
             <button type="button" @click="openPaymentQrModal()"
-                    class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-4 py-2.5 rounded-full shadow-[0_8px_25px_rgba(16,185,129,0.4)] border border-emerald-300/40 flex items-center gap-2 font-black text-xs uppercase tracking-wider active:scale-95 transition">
-                <i class="fa-solid fa-qrcode text-sm"></i>
+                    class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white px-3.5 py-2 rounded-full shadow-[0_8px_22px_rgba(16,185,129,0.4)] border border-emerald-300/40 flex items-center gap-1.5 font-black text-[11px] uppercase tracking-wider active:scale-95 transition">
+                <i class="fa-solid fa-qrcode text-xs"></i>
                 <span x-text="t('payQrBtn')"></span>
             </button>
         </template>
     </div>
 
-    <!-- ================= 5. KHUNG CHATBOX TRỢ LÝ GỢI Ý MÓN NEXA BARISTA ================= -->
+    <!-- ================= 5. MODAL ĐÁNH GIÁ 5 SAO GOOGLE MAPS & XÁC THỰC VOUCHER 10% ================= -->
+    <div x-show="showReviewModal" x-transition.opacity
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3.5 overflow-y-auto"
+         style="display: none;" @click.self="showReviewModal = false">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden text-slate-800 border border-amber-300 my-auto">
+            
+            <!-- Header Modal -->
+            <div class="nexa-dark-header px-5 py-4 text-white flex justify-between items-center border-b border-amber-400/40">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 flex items-center justify-center shadow">
+                        <i class="fa-solid fa-star text-base"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-sm uppercase tracking-wide text-amber-300" x-text="t('reviewModalTitle')"></h3>
+                        <p class="text-[10px] text-slate-300 font-medium" x-text="t('reviewModalSub')"></p>
+                    </div>
+                </div>
+                <button type="button" @click="showReviewModal = false" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Nội dung -->
+            <div class="p-4 sm:p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
+                
+                <!-- 5 Ngôi sao minh họa -->
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center space-y-1">
+                    <div class="flex justify-center gap-1.5 text-amber-400 text-lg">
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                    <p class="text-xs font-extrabold text-slate-800" x-text="t('reviewOfferHeadline')"></p>
+                    <p class="text-[11px] text-slate-600 leading-snug" x-text="t('reviewOfferNote')"></p>
+                </div>
+
+                <!-- BƯỚC 1: MỞ GOOGLE MAPS ĐÁNH GIÁ -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-black text-slate-700 uppercase">
+                        <span x-text="t('step1Label')"></span>
+                        <span x-show="googleClickTimestamp > 0" class="text-emerald-600 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-check"></i> <span x-text="t('openedMapsBadge')"></span>
+                        </span>
+                    </div>
+
+                    <a :href="googleMapsReviewUrl" target="_blank" rel="noopener noreferrer"
+                       @click="handleOpenGoogleMaps()"
+                       class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-[#0072bc] to-blue-600 hover:brightness-110 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition active:scale-[0.98]">
+                        <i class="fa-solid fa-location-dot text-amber-300 text-sm"></i>
+                        <span x-text="t('openMapsBtn')"></span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </a>
+                </div>
+
+                <!-- BƯỚC 2: GỬI XÁC MINH & NHẬN VOUCHER GIẢM 10% -->
+                <div class="space-y-2 pt-2 border-t border-slate-100">
+                    <span class="block text-[11px] font-black text-slate-700 uppercase" x-text="t('step2Label')"></span>
+
+                    <!-- TRẠNG THÁI 1: CHƯA GỬI YÊU CẦU -->
+                    <template x-if="!savedVoucher">
+                        <div class="space-y-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">
+                                    <span x-text="t('reviewerNameLabel')"></span> <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="text" x-model="reviewerNameInput" :placeholder="t('reviewerNamePlaceholder')"
+                                       class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500">
+                            </div>
+
+                            <!-- Tải ảnh chụp màn hình đánh giá -->
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">
+                                    <span x-text="t('screenshotLabel')"></span> <span class="text-rose-500">*</span>
+                                </label>
+                                <label class="cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-amber-500 bg-white rounded-xl p-2.5 transition">
+                                    <template x-if="!reviewScreenshotPreview">
+                                        <div class="text-center space-y-1 py-1">
+                                            <i class="fa-solid fa-camera text-slate-400 text-lg"></i>
+                                            <p class="text-[11px] font-bold text-slate-600" x-text="t('uploadScreenshotHint')"></p>
+                                        </div>
+                                    </template>
+                                    <template x-if="reviewScreenshotPreview">
+                                        <div class="relative w-full flex flex-col items-center">
+                                            <img :src="reviewScreenshotPreview" alt="Review Proof" class="max-h-36 rounded-lg object-contain border border-slate-200 shadow-xs">
+                                            <span class="mt-1.5 text-[10px] font-bold text-amber-600 underline" x-text="t('changeScreenshotBtn')"></span>
+                                        </div>
+                                    </template>
+                                    <input type="file" accept="image/*" class="hidden" @change="handleScreenshotUpload($event)">
+                                </label>
+                            </div>
+
+                            <button type="button" @click="submitReviewForVerification()"
+                                    :disabled="isGeneratingVoucher"
+                                    class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-105 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-[0.98] disabled:opacity-60">
+                                <i class="fa-solid" :class="isGeneratingVoucher ? 'fa-spinner fa-spin' : 'fa-paper-plane'"></i>
+                                <span x-text="t('confirmReviewBtn')"></span>
+                            </button>
+
+                            <p x-show="reviewWarningMsg" class="text-[11px] text-rose-600 font-bold text-center leading-snug" x-text="reviewWarningMsg"></p>
+                        </div>
+                    </template>
+
+                    <!-- TRẠNG THÁI 2: ĐÃ GỬI — CHỜ QUẦY XÁC NHẬN REALTIME -->
+                    <template x-if="savedVoucher && savedVoucher.status === 'pending'">
+                        <div class="bg-amber-50 border-2 border-dashed border-amber-400 rounded-2xl p-4 text-center space-y-2.5">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider">
+                                <i class="fa-solid fa-hourglass-half animate-spin"></i>
+                                <span x-text="t('pendingStatusTitle')"></span>
+                            </div>
+
+                            <p class="text-xs font-bold text-slate-800 leading-relaxed" x-text="t('pendingStatusDesc')"></p>
+
+                            <div class="bg-white rounded-xl p-2.5 border border-amber-200 text-xs space-y-1">
+                                <div class="text-[10px] uppercase font-bold text-slate-400" x-text="t('pendingCodeLabel')"></div>
+                                <div class="text-lg font-black tracking-widest text-amber-600" x-text="savedVoucher.code"></div>
+                                <div class="text-[11px] text-slate-600">
+                                    Google: <strong x-text="savedVoucher.reviewerName"></strong>
+                                </div>
+                            </div>
+
+                            <p class="text-[10px] text-slate-500 italic" x-text="t('autoUnlockNote')"></p>
+                        </div>
+                    </template>
+
+                    <!-- TRẠNG THÁI 3: HỢP LỆ — ĐÃ KÍCH HOẠT VOUCHER 10% -->
+                    <template x-if="savedVoucher && savedVoucher.status === 'approved'">
+                        <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-dashed border-emerald-400 rounded-2xl p-4 text-center space-y-2 relative overflow-hidden">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black uppercase tracking-wider">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span x-text="t('approvedBannerTag')"></span>
+                            </span>
+                            <div class="flex items-center justify-center gap-2 pt-1">
+                                <span class="text-xl font-black tracking-widest text-slate-900 bg-white px-3.5 py-1.5 rounded-xl border border-emerald-300 shadow-xs" x-text="savedVoucher.code"></span>
+                                <button type="button" @click="copyVoucherCode()"
+                                        class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow transition active:scale-95">
+                                    <i class="fa-regular fa-copy mr-1"></i>
+                                    <span x-text="copiedVoucher ? t('copiedBtn') : t('copyCodeBtn')"></span>
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-700 font-semibold" x-text="t('voucherUsageInstruction')"></p>
+                            <p class="text-[10px] text-slate-500">
+                                <span x-text="t('issuedAtLabel')"></span>: <strong x-text="savedVoucher.createdAtText"></strong>
+                                <template x-if="savedVoucher.reviewerName">
+                                    <span> • <strong x-text="savedVoucher.reviewerName"></strong></span>
+                                </template>
+                            </p>
+                        </div>
+                    </template>
+
+                    <!-- TRẠNG THÁI 4: VOUCHER ĐÃ SỬ DỤNG -->
+                    <template x-if="savedVoucher && savedVoucher.status === 'used'">
+                        <div class="bg-slate-100 border border-slate-300 rounded-2xl p-4 text-center space-y-1.5">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-600 text-white text-[10px] font-black uppercase">
+                                VOUCHER ĐÃ SỬ DỤNG
+                            </span>
+                            <p class="text-sm font-black text-slate-700 line-through" x-text="savedVoucher.code"></p>
+                            <p class="text-[11px] text-slate-500" x-text="t('usedVoucherDesc')"></p>
+                        </div>
+                    </template>
+
+                    <!-- TRẠNG THÁI 5: BỊ TỪ CHỐI DO CHƯA HỢP LỆ -->
+                    <template x-if="savedVoucher && savedVoucher.status === 'rejected'">
+                        <div class="bg-rose-50 border border-rose-300 rounded-2xl p-4 text-center space-y-2">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase">
+                                CHƯA XÁC NHẬN ĐƯỢC ĐÁNH GIÁ
+                            </span>
+                            <p class="text-[11px] text-rose-700 font-semibold" x-text="t('rejectedVoucherDesc')"></p>
+                            <button type="button" @click="resetRejectedVoucher()"
+                                    class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition">
+                                <span x-text="t('retryReviewBtn')"></span>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 6. MODAL DÀNH CHO QUẦY DUYỆT VOUCHER 5* ================= -->
+    <div x-show="showStaffModal" x-transition.opacity
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-sm p-3.5"
+         style="display: none;" @click.self="showStaffModal = false">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden text-slate-800 border border-slate-200 flex flex-col max-h-[88vh]">
+            
+            <div class="nexa-dark-header px-5 py-3.5 text-white flex justify-between items-center border-b border-[#00a8e8]/40 flex-shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-amber-400"></i>
+                    <div>
+                        <h3 class="font-black text-sm uppercase">Quầy Kiểm Tra & Duyệt Voucher 5★</h3>
+                        <p class="text-[10px] text-cyan-300">Đối chiếu đánh giá Google Maps & kích hoạt mã 10%</p>
+                    </div>
+                </div>
+                <button type="button" @click="showStaffModal = false" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Đăng nhập PIN nhanh cho nhân viên -->
+            <template x-if="!isStaffUnlocked">
+                <form @submit.prevent="unlockStaffPanel()" class="p-6 space-y-3 text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-xl">
+                        <i class="fa-solid fa-lock"></i>
+                    </div>
+                    <h4 class="font-black text-sm text-slate-800">Nhập mã PIN nhân viên quầy</h4>
+                    <p class="text-xs text-slate-500">Mặc định: <strong>2026</strong> (hoặc PIN cấu hình trên hệ thống)</p>
+                    <input type="password" x-model="staffPinInput" placeholder="Nhập mã PIN..."
+                           class="w-48 mx-auto block text-center px-4 py-2.5 border border-slate-300 rounded-xl font-black tracking-widest text-sm focus:outline-none focus:border-[#0072bc]">
+                    <p x-show="staffPinError" class="text-xs text-rose-600 font-bold" x-text="staffPinError"></p>
+                    <button type="submit" class="px-6 py-2.5 bg-[#0072bc] text-white rounded-xl text-xs font-black shadow">
+                        Mở Danh Sách Duyệt
+                    </button>
+                </form>
+            </template>
+
+            <!-- Danh sách Voucher cần duyệt & đã duyệt -->
+            <template x-if="isStaffUnlocked">
+                <div class="p-4 overflow-y-auto space-y-3 flex-1 bg-slate-50">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-slate-700 uppercase">
+                            Danh sách Voucher (<span x-text="allVouchersList.length"></span>)
+                        </span>
+                        <a :href="googleMapsReviewUrl" target="_blank" class="text-[11px] font-bold text-[#0072bc] underline">
+                            Mở Google Maps quán <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                        </a>
+                    </div>
+
+                    <template x-if="allVouchersList.length === 0">
+                        <p class="text-center text-xs text-slate-400 py-8">Chưa có yêu cầu nhận voucher nào.</p>
+                    </template>
+
+                    <template x-for="v in allVouchersList" :key="v.code">
+                        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-black text-sm text-slate-900" x-text="v.code"></span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase"
+                                              :class="{
+                                                  'bg-amber-100 text-amber-700': v.status === 'pending',
+                                                  'bg-emerald-100 text-emerald-700': v.status === 'approved',
+                                                  'bg-slate-200 text-slate-600': v.status === 'used',
+                                                  'bg-rose-100 text-rose-700': v.status === 'rejected'
+                                              }"
+                                              x-text="v.status === 'pending' ? 'Chờ duyệt' : (v.status === 'approved' ? 'Hợp lệ (-10%)' : (v.status === 'used' ? 'Đã dùng' : 'Từ chối'))">
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-slate-600 mt-0.5">
+                                        Khách Google: <strong x-text="v.reviewerName || 'Không tên'"></strong> • <span class="text-[11px] text-slate-400" x-text="v.createdAtText"></span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Ảnh chụp màn hình khách tải lên -->
+                            <template x-if="v.screenshot">
+                                <div class="bg-slate-50 rounded-xl p-2 border border-slate-200">
+                                    <img :src="v.screenshot" alt="Ảnh đánh giá" class="max-h-44 mx-auto rounded-lg object-contain">
+                                </div>
+                            </template>
+
+                            <!-- Nút hành động cho thu ngân -->
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <template x-if="v.status === 'pending'">
+                                    <div class="flex gap-2 w-full">
+                                        <button type="button" @click="updateVoucherStatus(v.code, 'approved')"
+                                                class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1">
+                                            <i class="fa-solid fa-check"></i> Duyệt hợp lệ (Mở khóa cho khách)
+                                        </button>
+                                        <button type="button" @click="updateVoucherStatus(v.code, 'rejected')"
+                                                class="px-3 py-2 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-xl text-xs font-black">
+                                            Từ chối
+                                        </button>
+                                    </div>
+                                </template>
+
+                                <template x-if="v.status === 'approved'">
+                                    <button type="button" @click="updateVoucherStatus(v.code, 'used')"
+                                            class="w-full py-2 bg-[#0072bc] hover:bg-blue-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1">
+                                        <i class="fa-solid fa-receipt"></i> Xác nhận khách đã dùng giảm 10% (Đóng mã)
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- ================= 7. KHUNG CHATBOX TRỢ LÝ GỢI Ý MÓN NEXA BARISTA ================= -->
     <div x-show="isChatOpen" x-transition.opacity
          class="fixed inset-0 sm:inset-auto sm:bottom-20 sm:right-5 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 sm:bg-transparent backdrop-blur-xs sm:backdrop-blur-none p-2.5 sm:p-0"
          style="display: none;" @click.self="isChatOpen = false">
@@ -439,7 +771,7 @@
         </div>
     </div>
 
-    <!-- ================= 6. MODAL MÃ QR CHUYỂN KHOẢN ================= -->
+    <!-- ================= 8. MODAL MÃ QR CHUYỂN KHOẢN ================= -->
     <div x-show="showQrModal" x-transition.opacity
          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4"
          style="display: none;" @click.self="showQrModal = false">
@@ -549,8 +881,33 @@
                     wifiPass: 'nexacoffee',
                     bankCode: 'MB',
                     bankAccount: '0972023222',
-                    bankAccountName: 'HOMES COFFEE'
+                    bankAccountName: 'HOMES COFFEE',
+                    staffPin: '2026'
                 },
+
+                // Trạng thái Đánh giá 5* Google Maps & Voucher 10% xác thực 2 chiều
+                googleMapsReviewUrl: 'https://maps.app.goo.gl/BAJUsusVtz17PaJt8?g_st=iz',
+                showReviewModal: false,
+                googleClickTimestamp: Number(localStorage.getItem('nexa_gmap_click_ts') || 0),
+                reviewerNameInput: '',
+                reviewScreenshotPreview: '',
+                isGeneratingVoucher: false,
+                reviewWarningMsg: '',
+                copiedVoucher: false,
+                savedVoucher: (() => {
+                    try {
+                        return JSON.parse(localStorage.getItem('nexa_gmap_voucher_10') || 'null');
+                    } catch (e) {
+                        return null;
+                    }
+                })(),
+
+                // Trạng thái Quầy duyệt Voucher
+                showStaffModal: false,
+                isStaffUnlocked: false,
+                staffPinInput: '',
+                staffPinError: '',
+                allVouchersList: [],
 
                 // Trạng thái QR Thanh toán & Wifi
                 showQrModal: false,
@@ -588,7 +945,44 @@
                         chatFloatBtn: 'Gợi ý món vui',
                         chatSubtitle: 'Chuyên gia đọc vị tâm trạng & chọn món',
                         chatPlaceholder: 'VD: Buồn ngủ, trời lạnh, thèm béo...',
-                        randomTip: 'Tung xúc xắc chọn món ngẫu nhiên'
+                        randomTip: 'Tung xúc xắc chọn món ngẫu nhiên',
+                        promoBannerTitle: 'Đánh giá 5★ Google Maps — Tặng Voucher 10%',
+                        promoBannerDesc: 'Đánh giá 5★ & gửi ảnh chụp màn hình để nhận ngay mã giảm 10% cho đơn sau!',
+                        voucherApprovedBadge: 'Hợp lệ • Đã mở khóa',
+                        voucherPendingBadge: 'Đang xác minh...',
+                        voucherUsedBadge: 'Đã sử dụng',
+                        yourVoucherCode: 'Mã ưu đãi của bạn',
+                        viewVoucherBtn: 'Xem trạng thái',
+                        claimNowBtn: 'Nhận ngay',
+                        reviewFloatBtn: 'Đánh giá 5★ -10%',
+                        reviewModalTitle: 'Đánh Giá 5★ Nhận Voucher 10%',
+                        reviewModalSub: 'Xác thực đánh giá thật • Tự động mở khóa mã',
+                        reviewOfferHeadline: 'Tặng ngay Voucher giảm 10% cho lần ghé tiếp theo!',
+                        reviewOfferNote: 'Đánh giá 5 sao trên Google Maps và gửi ảnh chụp màn hình để quầy xác nhận và mở khóa mã giảm 10% trực tiếp trên máy bạn.',
+                        step1Label: 'Bước 1: Mở Google Maps & đánh giá 5★',
+                        openedMapsBadge: 'Đã mở Google Maps',
+                        openMapsBtn: 'Mở Google Maps đánh giá 5★ ngay',
+                        step2Label: 'Bước 2: Gửi ảnh đánh giá để mở khóa Voucher 10%',
+                        reviewerNameLabel: 'Tên tài khoản Google vừa đánh giá',
+                        reviewerNamePlaceholder: 'VD: Minh Anh, Quốc Bảo...',
+                        screenshotLabel: 'Ảnh chụp màn hình bài đánh giá 5★',
+                        uploadScreenshotHint: 'Chạm để chọn / tải ảnh chụp màn hình đánh giá',
+                        changeScreenshotBtn: 'Chọn lại ảnh khác',
+                        confirmReviewBtn: 'Gửi xác nhận & Lấy Voucher 10%',
+                        needOpenMapsFirst: 'Bạn chưa mở trang Google Maps ở Bước 1. Vui lòng bấm nút mở Google Maps đánh giá trước nhé!',
+                        needWaitMinSeconds: 'Hệ thống ghi nhận bạn vừa mở Google Maps được vài giây. Vui lòng hoàn tất đánh giá 5★ trên Maps rồi quay lại gửi nhé!',
+                        needNameAndPhoto: 'Vui lòng nhập Tên Google và tải lên Ảnh chụp màn hình bài đánh giá 5★ để hệ thống xác minh!',
+                        pendingStatusTitle: 'Đang chờ quầy xác nhận đánh giá',
+                        pendingStatusDesc: 'Yêu cầu của bạn đã được gửi tới thu ngân. Ngay khi quầy bấm duyệt hợp lệ, màn hình này sẽ tự động mở khóa Voucher 10% (hoặc bạn có thể đưa mã chờ này tại quầy)!',
+                        pendingCodeLabel: 'Mã đăng ký của bạn',
+                        autoUnlockNote: 'Giữ nguyên màn hình này hoặc mở lại sau vài giây để nhận mã chính thức.',
+                        approvedBannerTag: 'ĐÃ XÁC THỰC • GIẢM 10% ĐƠN SAU',
+                        copyCodeBtn: 'Chép mã',
+                        voucherUsageInstruction: 'Đưa mã hợp lệ này cho thu ngân khi thanh toán đơn hàng tiếp theo để được giảm ngay 10%.',
+                        issuedAtLabel: 'Cấp lúc',
+                        usedVoucherDesc: 'Mã ưu đãi này đã được áp dụng giảm 10% tại quầy. Cảm ơn bạn đã đồng hành cùng NEXA Coffee!',
+                        rejectedVoucherDesc: 'Quầy chưa tìm thấy bài đánh giá 5★ tương ứng trên Google Maps. Bạn vui lòng kiểm tra lại và gửi lại nhé!',
+                        retryReviewBtn: 'Đánh giá & Gửi lại'
                     },
                     en: {
                         searchPlaceholder: 'Search drinks, snacks...',
@@ -611,11 +1005,47 @@
                         chatFloatBtn: 'Drink Advisor',
                         chatSubtitle: 'Mood reader & fun drink recommender',
                         chatPlaceholder: 'e.g. Sleepy, chilly weather, sweet...',
-                        randomTip: 'Roll dice for random pick'
+                        randomTip: 'Roll dice for random pick',
+                        promoBannerTitle: 'Rate 5★ on Google Maps — Get 10% OFF Voucher',
+                        promoBannerDesc: 'Rate 5★ & upload a screenshot to unlock a 10% discount code for your next order!',
+                        voucherApprovedBadge: 'Verified • Unlocked',
+                        voucherPendingBadge: 'Verifying...',
+                        voucherUsedBadge: 'Used',
+                        yourVoucherCode: 'Your voucher code',
+                        viewVoucherBtn: 'View Status',
+                        claimNowBtn: 'Claim 10%',
+                        reviewFloatBtn: '5★ Review -10%',
+                        reviewModalTitle: '5★ Review = 10% OFF Voucher',
+                        reviewModalSub: 'Verified review • Auto-unlock reward',
+                        reviewOfferHeadline: 'Get an instant 10% OFF Voucher for your next order!',
+                        reviewOfferNote: 'Leave a 5-star review on Google Maps and upload a screenshot to unlock your 10% discount voucher.',
+                        step1Label: 'Step 1: Open Google Maps & leave a 5★ review',
+                        openedMapsBadge: 'Google Maps Opened',
+                        openMapsBtn: 'Rate 5★ on Google Maps Now',
+                        step2Label: 'Step 2: Submit screenshot to unlock 10% Voucher',
+                        reviewerNameLabel: 'Your Google Display Name',
+                        reviewerNamePlaceholder: 'e.g. Alex Nguyen...',
+                        screenshotLabel: '5★ Review Screenshot',
+                        uploadScreenshotHint: 'Tap to upload your 5★ review screenshot',
+                        changeScreenshotBtn: 'Choose another image',
+                        confirmReviewBtn: 'Submit & Unlock 10% Voucher',
+                        needOpenMapsFirst: 'Please tap "Rate 5★ on Google Maps Now" in Step 1 first!',
+                        needWaitMinSeconds: 'Please complete your 5★ review on Google Maps before submitting!',
+                        needNameAndPhoto: 'Please enter your Google name and upload a screenshot of your 5★ review!',
+                        pendingStatusTitle: 'Verifying your 5★ review...',
+                        pendingStatusDesc: 'Your submission was sent to our counter. Once verified, this screen will automatically unlock your 10% OFF Voucher!',
+                        pendingCodeLabel: 'Your Reference Code',
+                        autoUnlockNote: 'This screen updates automatically in real-time once approved.',
+                        approvedBannerTag: 'VERIFIED • 10% OFF NEXT ORDER',
+                        copyCodeBtn: 'Copy',
+                        voucherUsageInstruction: 'Show this verified code to our cashier on your next order to get 10% off.',
+                        issuedAtLabel: 'Issued',
+                        usedVoucherDesc: 'This voucher has already been redeemed. Thank you for visiting NEXA Coffee!',
+                        rejectedVoucherDesc: 'We could not verify this 5★ review on Google Maps. Please check and submit again!',
+                        retryReviewBtn: 'Try Again'
                     }
                 },
 
-                // Các nút chọn nhanh trong Chatbox
                 quickChipsData: {
                     vi: [
                         { id: 'random', label: '🎲 Chọn bừa cho vui!' },
@@ -639,7 +1069,6 @@
                     return this.quickChipsData[this.lang] || this.quickChipsData['vi'];
                 },
 
-                // Từ điển tên danh mục VI -> EN
                 categoryDictionary: {
                     'cà phê': 'COFFEE',
                     'café': 'COFFEE',
@@ -660,7 +1089,6 @@
                     'khác': 'OTHERS & GAMES'
                 },
 
-                // Từ điển tên món chi tiết VI -> EN
                 itemDictionary: {
                     'cà phê đen': 'Vietnamese Black Coffee',
                     'café đen': 'Vietnamese Black Coffee',
@@ -768,6 +1196,174 @@
                     if (this.chatMessages.length <= 1) {
                         this.initWelcomeChat();
                     }
+                },
+
+                // ================= LOGIC ĐÁNH GIÁ 5* GOOGLE MAPS & XÁC THỰC REALTIME =================
+                openReviewModal() {
+                    this.reviewWarningMsg = '';
+                    this.copiedVoucher = false;
+                    this.showReviewModal = true;
+                    if (this.savedVoucher && this.savedVoucher.code) {
+                        this.listenToVoucherRealtime(this.savedVoucher.code);
+                    }
+                },
+
+                handleOpenGoogleMaps() {
+                    const now = Date.now();
+                    this.googleClickTimestamp = now;
+                    this.reviewWarningMsg = '';
+                    localStorage.setItem('nexa_gmap_click_ts', String(now));
+                },
+
+                // Nén ảnh chụp màn hình trước khi lưu lên Firebase để tải cực nhanh
+                handleScreenshotUpload(event) {
+                    const file = event.target.files && event.target.files[0];
+                    if (!file) return;
+                    this.reviewWarningMsg = '';
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const maxW = 720;
+                            const scale = img.width > maxW ? (maxW / img.width) : 1;
+                            canvas.width = Math.round(img.width * scale);
+                            canvas.height = Math.round(img.height * scale);
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            this.reviewScreenshotPreview = canvas.toDataURL('image/jpeg', 0.72);
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                },
+
+                submitReviewForVerification() {
+                    if (!this.googleClickTimestamp) {
+                        this.reviewWarningMsg = this.t('needOpenMapsFirst');
+                        return;
+                    }
+                    // Kiểm tra thời gian tối thiểu 12 giây kể từ lúc bấm mở Google Maps
+                    const elapsedSec = (Date.now() - this.googleClickTimestamp) / 1000;
+                    if (elapsedSec < 12) {
+                        this.reviewWarningMsg = this.t('needWaitMinSeconds');
+                        return;
+                    }
+
+                    const reviewerName = (this.reviewerNameInput || '').trim();
+                    if (!reviewerName || !this.reviewScreenshotPreview) {
+                        this.reviewWarningMsg = this.t('needNameAndPhoto');
+                        return;
+                    }
+
+                    if (this.savedVoucher) return;
+
+                    this.isGeneratingVoucher = true;
+                    this.reviewWarningMsg = '';
+
+                    const randomPart = Math.random().toString(36).substring(2, 6).toUpperCase();
+                    const code = 'NEXA10-' + randomPart;
+                    const now = new Date();
+                    const createdAtText = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + now.toLocaleDateString('vi-VN');
+
+                    const voucherObj = {
+                        code: code,
+                        discountPercent: 10,
+                        source: 'Google Maps 5 Stars',
+                        reviewerName: reviewerName,
+                        screenshot: this.reviewScreenshotPreview,
+                        status: 'pending', // Chờ quầy xác nhận đánh giá hợp lệ
+                        createdAt: now.getTime(),
+                        createdAtText: createdAtText
+                    };
+
+                    db.ref('vouchers/' + code).set(voucherObj)
+                        .then(() => {
+                            const localCopy = { ...voucherObj, screenshot: '' }; // Không lưu base64 nặng vào localStorage
+                            this.savedVoucher = localCopy;
+                            localStorage.setItem('nexa_gmap_voucher_10', JSON.stringify(localCopy));
+                            this.listenToVoucherRealtime(code);
+                        })
+                        .catch(() => {
+                            this.reviewWarningMsg = 'Lỗi kết nối mạng, vui lòng thử lại!';
+                        })
+                        .finally(() => {
+                            this.isGeneratingVoucher = false;
+                        });
+                },
+
+                listenToVoucherRealtime(code) {
+                    if (!code) return;
+                    db.ref('vouchers/' + code).on('value', snap => {
+                        const val = snap.val();
+                        if (val) {
+                            const synced = {
+                                code: val.code,
+                                discountPercent: val.discountPercent || 10,
+                                reviewerName: val.reviewerName || '',
+                                status: val.status || 'pending',
+                                createdAt: val.createdAt,
+                                createdAtText: val.createdAtText || ''
+                            };
+                            this.savedVoucher = synced;
+                            localStorage.setItem('nexa_gmap_voucher_10', JSON.stringify(synced));
+                        }
+                    });
+                },
+
+                resetRejectedVoucher() {
+                    localStorage.removeItem('nexa_gmap_voucher_10');
+                    this.savedVoucher = null;
+                    this.reviewScreenshotPreview = '';
+                    this.reviewWarningMsg = '';
+                },
+
+                copyVoucherCode() {
+                    if (!this.savedVoucher || !this.savedVoucher.code) return;
+                    navigator.clipboard.writeText(this.savedVoucher.code).then(() => {
+                        this.copiedVoucher = true;
+                        setTimeout(() => { this.copiedVoucher = false; }, 2000);
+                    });
+                },
+
+                // ================= QUẦY DUYỆT VOUCHER =================
+                openStaffReviewManager() {
+                    this.staffPinError = '';
+                    this.showStaffModal = true;
+                    if (this.isStaffUnlocked) {
+                        this.loadAllVouchersForStaff();
+                    }
+                },
+
+                unlockStaffPanel() {
+                    const expectedPin = String(this.storeSettings.staffPin || '2026').trim();
+                    if (String(this.staffPinInput).trim() === expectedPin) {
+                        this.isStaffUnlocked = true;
+                        this.staffPinError = '';
+                        this.loadAllVouchersForStaff();
+                    } else {
+                        this.staffPinError = 'Sai mã PIN! Vui lòng thử lại.';
+                    }
+                },
+
+                loadAllVouchersForStaff() {
+                    db.ref('vouchers').on('value', snap => {
+                        const d = snap.val();
+                        if (!d) {
+                            this.allVouchersList = [];
+                            return;
+                        }
+                        this.allVouchersList = Object.values(d).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    });
+                },
+
+                updateVoucherStatus(code, newStatus) {
+                    if (!code) return;
+                    db.ref('vouchers/' + code).update({
+                        status: newStatus,
+                        updatedAt: Date.now()
+                    });
                 },
 
                 copyWifiPass() {
@@ -911,7 +1507,6 @@
                     if (/(đói|ăn|mì|bánh tráng|vặt|nhai|hungry|food|snack|noodle)/.test(q)) {
                         return this.generateBotReplyByIntent('hungry');
                     }
-                    // Tìm trực tiếp tên món khách nhắc tới
                     const directMatches = this.menuItems.filter(m =>
                         (m.name || '').toLowerCase().includes(q) ||
                         this.translateItemName(m).toLowerCase().includes(q)
@@ -1065,6 +1660,10 @@
                 },
 
                 init() {
+                    if (this.savedVoucher && this.savedVoucher.code) {
+                        this.listenToVoucherRealtime(this.savedVoucher.code);
+                    }
+
                     db.ref('settings/store').on('value', snap => {
                         const d = snap.val();
                         if (d) this.storeSettings = { ...this.storeSettings, ...d };
