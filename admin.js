@@ -169,34 +169,34 @@ function cafeApp() {
         settingsSubTab: 'store', // 'store' | 'promotions' | 'logs'
         systemLogsList: [],
         storeSettings: {
-    storeName: 'HomesCoffee',
-    address: '123 Đường Số 1, Quận 1, TP.HCM',
-    phone: '0972.023.222',
-    wifiPass: 'homescoffee888',
-    footerMessage: 'Xin cảm ơn quý khách & Hẹn gặp lại!',
-    paperSize: '80mm',
-    showQrPayment: true,
-    showGiftQr: true, // <--- Thêm dòng này để điều khiển bật/tắt QR mở quà
-    bankCode: 'MB',
-    bankAccount: '0972023222',
-    bankAccountName: 'HOMES COFFEE',
-    // Cấu hình Bot Telegram
-    telegramBotToken: '',  // VD: 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ
-    telegramChatId: '',    // VD: -1001234567890 hoặc ID cá nhân
-    enableTelegramNotify: true
-},
+            storeName: 'HomesCoffee',
+            address: '123 Đường Số 1, Quận 1, TP.HCM',
+            phone: '0972.023.222',
+            wifiPass: 'homescoffee888',
+            footerMessage: 'Xin cảm ơn quý khách & Hẹn gặp lại!',
+            paperSize: '80mm',
+            showQrPayment: true,
+            showGiftQr: true,
+            bankCode: 'MB',
+            bankAccount: '0972023222',
+            bankAccountName: 'HOMES COFFEE',
+            // Cấu hình Bot Telegram
+            telegramBotToken: '',
+            telegramChatId: '',
+            enableTelegramNotify: true
+        },
         promotionsList: [],
         showPromoModal: false,
         isEditingPromo: false,
         promoForm: { 
-    id: null, 
-    name: '', 
-    minOrderValue: 100000, 
-    discountPercent: 10, 
-    startDate: '', // VD: '2026-08-25T00:00'
-    endDate: '',   // VD: '2026-08-31T23:59'
-    isActive: true 
-},
+            id: null, 
+            name: '', 
+            minOrderValue: 100000, 
+            discountPercent: 10, 
+            startDate: '', 
+            endDate: '',   
+            isActive: true 
+        },
 
         // ================= TÀI KHOẢN & CA LÀM VIỆC =================
         currentUser: JSON.parse(localStorage.getItem('cukcuk_user') || 'null'),
@@ -259,10 +259,10 @@ function cafeApp() {
         supplierForm: { id: null, name: '', phone: '', address: '', note: '' },
         inventoryHistory: [],
 
-        // ================= SỬA XUÂT-NHẬP-TỒN =================
+        // ================= SỬA XUẤT-NHẬP-TỒN =================
         showEditStockModal: false,
         editStockForm: { id: '', name: '', stock: 0, isNVL: true },
-        // ================= SỬA XUÂT-NHẬP-TỒN =================
+        // ================= TRẢ CÔNG NỢ NCC =================
         showPayDebtModal: false,
         payDebtForm: {
             supplierId: '',
@@ -289,11 +289,19 @@ function cafeApp() {
         giftVoucherCode: '',
         appliedVoucherInfo: null,
 
+        // ================= VOUCHER ĐÁNH GIÁ GOOGLE MAPS =================
+        mapsVouchersList: [],
+        mapsVoucherTab: 'pending', // 'pending' | 'approved'
+        showMapsVoucherModal: false,
+        mapsApproveForm: {
+            discountType: 'percent', // 'percent' | 'amount'
+            discountValue: 10        // Mặc định giảm 10%
+        },
+
         // Bổ sung biến lưu từ khóa tìm kiếm XNT vào phần khai báo dữ liệu:
         xntSearchKeyword: '',
         importViewMode: 'list', // 'list' (Danh sách) hoặc 'form' (Tạo/Sửa phiếu)
         editingImportId: null,
-
 
         // ================= SỔ QUỸ THU CHI =================
         cashFlowList: [],
@@ -314,10 +322,6 @@ function cafeApp() {
         ],
 
         // ================= KHỞI TẠO DỮ LIỆU REALTIME =================
-        // Khai báo mảng lưu trữ Kho sản phẩm đồng bộ từ menu
-        inventorySP: [],
-
-        // Trong hàm init(), thêm đoạn lắng nghe dữ liệu thực đơn để tự động đồng bộ sang kho sản phẩm
         init() {
             db.ref('menu').on('value', snap => {
                 const d = snap.val();
@@ -333,7 +337,6 @@ function cafeApp() {
                 }));
             });
 
-            // Các lệnh lắng nghe khác giữ nguyên...
             db.ref('tables').on('value', snap => {
                 const d = snap.val();
                 this.tables = d ? Object.keys(d).map(k => ({ id: k, ...d[k] })) : [];
@@ -359,6 +362,45 @@ function cafeApp() {
             db.ref('miniGamePrizes').on('value', snap => {
                 const d = snap.val();
                 this.miniGamePrizes = d ? Object.keys(d).map(k => ({ id: k, ...d[k] })) : [];
+            });
+
+            // Lắng nghe danh sách Voucher Đánh giá Google Maps từ nhánh 'vouchers' (chỉ giữ chờ duyệt & đã cấp chưa dùng)
+            db.ref('vouchers').on('value', snap => {
+                const d = snap.val();
+                if (!d) {
+                    this.mapsVouchersList = [];
+                    return;
+                }
+                this.mapsVouchersList = Object.keys(d)
+                    .map(k => {
+                        const item = d[k] || {};
+                        const dType = item.discountType || 'percent';
+                        const dVal = Number(item.discountValue !== undefined ? item.discountValue : (item.discountPercent || 10));
+                        const isUsed = item.status === 'used' || item.isUsed === true;
+                        return {
+                            id: k,
+                            code: item.code || k,
+                            ...item,
+                            customerName: item.reviewerName || item.customerName || 'Khách đánh giá Maps',
+                            proofImage: item.screenshot || item.proofImage || '',
+                            discountType: dType,
+                            discountValue: dVal,
+                            isUsed: isUsed,
+                            createdAt: item.createdAt || 0
+                        };
+                    })
+                    .filter(item => !item.isUsed && (item.status === 'pending' || item.status === 'approved'))
+                    .sort((a, b) => {
+                        const tA = typeof a.createdAt === 'number' ? a.createdAt : new Date(a.createdAt || 0).getTime();
+                        const tB = typeof b.createdAt === 'number' ? b.createdAt : new Date(b.createdAt || 0).getTime();
+                        return tB - tA;
+                    });
+            });
+
+            // Lắng nghe đơn khách tự quét QR gọi món
+            db.ref('pendingOrders').on('value', snap => {
+                const d = snap.val();
+                this.pendingCustomerOrders = d ? Object.keys(d).map(k => ({ tableId: k, ...d[k] })) : [];
             });
 
             db.ref('settings/store').on('value', snap => {
@@ -417,6 +459,7 @@ function cafeApp() {
                 this.ordersList = d ? Object.keys(d).map(k => ({ id: k, ...d[k] })) : []; 
             });
         },
+
         // ================= PHÂN QUYỀN & CHUYỂN TAB =================
         hasPermission(allowedRoles = []) {
             if (!this.currentUser) return false;
@@ -425,14 +468,12 @@ function cafeApp() {
         },
 
         switchTab(tabId) {
-            // Các tab chỉ Quản lý mới vào được (Đã thêm tab settings)
             const managerOnlyTabs = ['reports', 'staff', 'inventory', 'settings'];
             if (managerOnlyTabs.includes(tabId) && !this.hasPermission(['Quản lý'])) {
                 alert('Bạn không có quyền truy cập vào mục này! Chỉ Quản lý mới có quyền.');
                 return;
             }
 
-            // Tab Thu ngân & Quản lý
             const cashierTabs = ['history_orders', 'cashflow'];
             if (cashierTabs.includes(tabId) && !this.hasPermission(['Quản lý', 'Thu ngân'])) {
                 alert('Chức năng này chỉ dành cho Thu ngân và Quản lý!');
@@ -490,7 +531,6 @@ function cafeApp() {
             this.loginForm = { username: '', pin: '' };
         },
 
-        
         // ================= QUẢN LÝ CA LÀM VIỆC =================
         openShift() {
             if (!this.currentUser) { alert('Vui lòng đăng nhập trước!'); return; }
@@ -534,15 +574,18 @@ function cafeApp() {
                 systemExpectedCash: expectedCash
             };
         },
-            get filteredImportItems() {
+
+        get filteredImportItems() {
             const list = this.importTab === 'sp' ? this.inventorySP : this.inventoryNVL;
             if (!this.importSearchQuery || this.importSearchQuery.trim() === '') return list;
             const kw = this.importSearchQuery.toLowerCase().trim();
             return list.filter(i => (i.name || '').toLowerCase().includes(kw));
         },
+
         get importTotalAmount() {
             return (this.importOrder.items || []).reduce((sum, item) => sum + (Number(item.qty || 0) * Number(item.price || 0)), 0);
         },
+
         openCloseShiftModalFunc() {
             if (!this.currentShift) { alert('Hiện tại chưa có ca làm việc nào đang mở!'); return; }
             this.closeShiftForm.actualCash = this.shiftStats.systemExpectedCash;
@@ -612,41 +655,42 @@ function cafeApp() {
         executePrint() {
             window.print();
         },
+
         // Hàm gửi tin nhắn qua Bot Telegram API
-async sendTelegramMessage(text) {
-    if (!this.storeSettings.enableTelegramNotify) return;
-    const token = (this.storeSettings.telegramBotToken || '').trim();
-    const chatId = (this.storeSettings.telegramChatId || '').trim();
-    if (!token || !chatId) return;
+        async sendTelegramMessage(text) {
+            if (!this.storeSettings.enableTelegramNotify) return;
+            const token = (this.storeSettings.telegramBotToken || '').trim();
+            const chatId = (this.storeSettings.telegramChatId || '').trim();
+            if (!token || !chatId) return;
 
-    try {
-        const url = `https://api.telegram.org/bot${token}/sendMessage`;
-        await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                chat_id: chatId,
-                text: text,
-                parse_mode: 'HTML'
-            })
-        });
-    } catch (err) {
-        console.error('Lỗi gửi Telegram:', err);
-    }
-},
+            try {
+                const url = `https://api.telegram.org/bot${token}/sendMessage`;
+                await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: chatId,
+                        text: text,
+                        parse_mode: 'HTML'
+                    })
+                });
+            } catch (err) {
+                console.error('Lỗi gửi Telegram:', err);
+            }
+        },
 
-// Hàm kiểm tra gửi tin nhắn thử nghiệm (Test Bot)
-async testTelegramBot() {
-    const token = (this.storeSettings.telegramBotToken || '').trim();
-    const chatId = (this.storeSettings.telegramChatId || '').trim();
-    if (!token || !chatId) {
-        alert('Vui lòng nhập đầy đủ Bot Token và Chat ID!');
-        return;
-    }
-    const msg = `🔔 <b>[TEST HOMESCOFFEE POS]</b>\nKết nối Bot Telegram thông báo thành công!\n⏰ Thời gian: ${new Date().toLocaleString('vi-VN')}`;
-    await this.sendTelegramMessage(msg);
-    alert('Đã gửi tin nhắn test! Hãy kiểm tra nhóm Telegram của bạn.');
-},
+        // Hàm kiểm tra gửi tin nhắn thử nghiệm (Test Bot)
+        async testTelegramBot() {
+            const token = (this.storeSettings.telegramBotToken || '').trim();
+            const chatId = (this.storeSettings.telegramChatId || '').trim();
+            if (!token || !chatId) {
+                alert('Vui lòng nhập đầy đủ Bot Token và Chat ID!');
+                return;
+            }
+            const msg = `🔔 <b>[TEST HOMESCOFFEE POS]</b>\nKết nối Bot Telegram thông báo thành công!\n⏰ Thời gian: ${new Date().toLocaleString('vi-VN')}`;
+            await this.sendTelegramMessage(msg);
+            alert('Đã gửi tin nhắn test! Hãy kiểm tra nhóm Telegram của bạn.');
+        },
 
         // ================= CÀI ĐẶT HỆ THỐNG & KHUYẾN MÃI =================
         saveStoreSettings() {
@@ -661,63 +705,62 @@ async testTelegramBot() {
         },
 
         openPromoModal() {
-    this.isEditingPromo = false;
-    const nowStr = new Date().toISOString().slice(0, 16);
-    this.promoForm = { 
-        id: null, 
-        name: '', 
-        minOrderValue: 100000, 
-        discountPercent: 10, 
-        startDate: nowStr, 
-        endDate: '', 
-        isActive: true 
-    };
-    this.showPromoModal = true;
-},
+            this.isEditingPromo = false;
+            const nowStr = new Date().toISOString().slice(0, 16);
+            this.promoForm = { 
+                id: null, 
+                name: '', 
+                minOrderValue: 100000, 
+                discountPercent: 10, 
+                startDate: nowStr, 
+                endDate: '', 
+                isActive: true 
+            };
+            this.showPromoModal = true;
+        },
 
-openEditPromoModal(p) {
-    this.isEditingPromo = true;
-    this.promoForm = { 
-        id: p.id,
-        name: p.name || '',
-        minOrderValue: p.minOrderValue || 0,
-        discountPercent: p.discountPercent || 0,
-        startDate: p.startDate || '',
-        endDate: p.endDate || '',
-        isActive: p.isActive !== false && p.isActive !== 'false'
-    };
-    this.showPromoModal = true;
-},
+        openEditPromoModal(p) {
+            this.isEditingPromo = true;
+            this.promoForm = { 
+                id: p.id,
+                name: p.name || '',
+                minOrderValue: p.minOrderValue || 0,
+                discountPercent: p.discountPercent || 0,
+                startDate: p.startDate || '',
+                endDate: p.endDate || '',
+                isActive: p.isActive !== false && p.isActive !== 'false'
+            };
+            this.showPromoModal = true;
+        },
 
-savePromotion() {
-    if (!this.promoForm.name.trim()) { alert('Vui lòng nhập tên chương trình!'); return; }
-    
-    // Kiểm tra nếu có nhập cả ngày bắt đầu và kết thúc
-    if (this.promoForm.startDate && this.promoForm.endDate) {
-        if (new Date(this.promoForm.startDate) > new Date(this.promoForm.endDate)) {
-            alert('Thời gian bắt đầu không được lớn hơn thời gian kết thúc!');
-            return;
-        }
-    }
+        savePromotion() {
+            if (!this.promoForm.name.trim()) { alert('Vui lòng nhập tên chương trình!'); return; }
+            
+            if (this.promoForm.startDate && this.promoForm.endDate) {
+                if (new Date(this.promoForm.startDate) > new Date(this.promoForm.endDate)) {
+                    alert('Thời gian bắt đầu không được lớn hơn thời gian kết thúc!');
+                    return;
+                }
+            }
 
-    const payload = {
-        name: this.promoForm.name.trim(),
-        minOrderValue: Number(this.promoForm.minOrderValue) || 0,
-        discountPercent: Number(this.promoForm.discountPercent) || 0,
-        startDate: this.promoForm.startDate || '',
-        endDate: this.promoForm.endDate || '',
-        isActive: this.promoForm.isActive
-    };
+            const payload = {
+                name: this.promoForm.name.trim(),
+                minOrderValue: Number(this.promoForm.minOrderValue) || 0,
+                discountPercent: Number(this.promoForm.discountPercent) || 0,
+                startDate: this.promoForm.startDate || '',
+                endDate: this.promoForm.endDate || '',
+                isActive: this.promoForm.isActive
+            };
 
-    if (this.isEditingPromo) {
-        db.ref('promotions/' + this.promoForm.id).update(payload);
-    } else {
-        db.ref('promotions').push(payload);
-    }
+            if (this.isEditingPromo) {
+                db.ref('promotions/' + this.promoForm.id).update(payload);
+            } else {
+                db.ref('promotions').push(payload);
+            }
 
-    alert('Đã lưu chương trình khuyến mãi thành công!');
-    this.showPromoModal = false;
-},
+            alert('Đã lưu chương trình khuyến mãi thành công!');
+            this.showPromoModal = false;
+        },
 
         deletePromotion(id) {
             if (confirm('Xóa chương trình khuyến mãi này?')) {
@@ -774,23 +817,23 @@ savePromotion() {
         deleteStaff(id) { 
             if (confirm('Bạn có chắc muốn xóa nhân viên này?')) db.ref('staff/' + id).remove(); 
         },
+
         logActivity(actionType, description) {
-        const logPayload = {
-        action: actionType,
-        description: description,
-        actorName: this.currentUser ? this.currentUser.name : 'Hệ thống',
-        actorUsername: this.currentUser ? this.currentUser.username : 'system',
-        actorRole: this.currentUser ? this.currentUser.role : 'Quản lý',
-        timestamp: new Date().toISOString()
-    };
-    db.ref('systemLogs').push(logPayload);
+            const logPayload = {
+                action: actionType,
+                description: description,
+                actorName: this.currentUser ? this.currentUser.name : 'Hệ thống',
+                actorUsername: this.currentUser ? this.currentUser.username : 'system',
+                actorRole: this.currentUser ? this.currentUser.role : 'Quản lý',
+                timestamp: new Date().toISOString()
+            };
+            db.ref('systemLogs').push(logPayload);
 
-    // Bắn cảnh báo tức thì về Telegram
-    const teleAlert = `⚠️ <b>CẢNH BÁO CAN THIỆP HỆ THỐNG</b>\n🚨 Hành động: <b>${actionType}</b>\n👤 Người thực hiện: <b>${logPayload.actorName}</b> (${logPayload.actorRole})\n📝 Chi tiết: ${description}\n⏰ ${new Date().toLocaleString('vi-VN')}`;
-    this.sendTelegramMessage(teleAlert);
-},
+            const teleAlert = `⚠️ <b>CẢNH BÁO CAN THIỆP HỆ THỐNG</b>\n🚨 Hành động: <b>${actionType}</b>\n👤 Người thực hiện: <b>${logPayload.actorName}</b> (${logPayload.actorRole})\n📝 Chi tiết: ${description}\n⏰ ${new Date().toLocaleString('vi-VN')}`;
+            this.sendTelegramMessage(teleAlert);
+        },
 
-openCreateImportForm() {
+        openCreateImportForm() {
             this.editingImportId = null;
             this.importOrder = { supplier: '', note: '', paymentMethod: 'Tiền mặt', items: [] };
             this.importViewMode = 'form';
@@ -810,7 +853,6 @@ openCreateImportForm() {
         deleteImportReceipt(h) {
             if (!confirm(`Bạn có chắc muốn xóa phiếu nhập từ NCC "${h.supplier}"?`)) return;
             
-            // Trừ lại số lượng tồn kho tương ứng đã cộng trước đó
             (h.items || []).forEach(imp => {
                 if (h.targetWarehouse && h.targetWarehouse.includes('Sản Phẩm')) {
                     const targetMenu = this.menuItems.find(m => m.id === imp.id);
@@ -831,24 +873,24 @@ openCreateImportForm() {
             alert('Đã xóa phiếu nhập kho thành công!');
         },
 
-// Hàm xóa toàn bộ hoặc từng log (Dành cho Quản lý)
-clearAllLogs() {
-    if (!this.hasPermission(['Quản lý'])) {
-        alert('Chỉ tài khoản Quản lý mới có quyền xóa nhật ký!');
-        return;
-    }
-    if (confirm('CẢNH BÁO: Bạn có chắc chắn muốn xóa TOÀN BỘ nhật ký thao tác hệ thống? Hành động này không thể hoàn tác!')) {
-        db.ref('systemLogs').remove();
-        alert('Đã dọn sạch toàn bộ nhật ký thao tác!');
-    }
-},
+        clearAllLogs() {
+            if (!this.hasPermission(['Quản lý'])) {
+                alert('Chỉ tài khoản Quản lý mới có quyền xóa nhật ký!');
+                return;
+            }
+            if (confirm('CẢNH BÁO: Bạn có chắc chắn muốn xóa TOÀN BỘ nhật ký thao tác hệ thống? Hành động này không thể hoàn tác!')) {
+                db.ref('systemLogs').remove();
+                alert('Đã dọn sạch toàn bộ nhật ký thao tác!');
+            }
+        },
 
-deleteSingleLog(id) {
-    if (!this.hasPermission(['Quản lý'])) return;
-    if (confirm('Xóa dòng nhật ký này?')) {
-        db.ref('systemLogs/' + id).remove();
-    }
-},
+        deleteSingleLog(id) {
+            if (!this.hasPermission(['Quản lý'])) return;
+            if (confirm('Xóa dòng nhật ký này?')) {
+                db.ref('systemLogs/' + id).remove();
+            }
+        },
+
         // ================= POS & ORDER =================
         get filteredTables() {
             return this.selectedAreaFilter === 'Tất cả' ? this.tables : this.tables.filter(t => t.area === this.selectedAreaFilter);
@@ -874,7 +916,6 @@ deleteSingleLog(id) {
 
         addToOrder(item) {
             if (!this.selectedTable) { alert('Vui lòng chọn một bàn trước khi gọi món!'); return; }
-            // Chỉ gộp số lượng nếu cùng tên món và KHÔNG có ghi chú riêng
             let existing = this.currentOrder.items.find(i => i.name === item.name && !i.isGift && !(i.note && i.note.trim()));
             if (existing) existing.qty++;
             else this.currentOrder.items.push({ ...item, qty: 1, note: '' });
@@ -933,58 +974,65 @@ deleteSingleLog(id) {
             return this.currentOrder.items.reduce((sum, i) => sum + (i.price * i.qty), 0); 
         },
 
-        // Getter tự động tìm khuyến mãi tốt nhất phù hợp với đơn
         get matchedPromotion() {
-    if (!this.promotionsList || this.promotionsList.length === 0) return null;
-    const sub = this.subTotal();
-    if (sub <= 0) return null;
+            if (!this.promotionsList || this.promotionsList.length === 0) return null;
+            const sub = this.subTotal();
+            if (sub <= 0) return null;
 
-    const now = new Date().getTime();
+            const now = new Date().getTime();
 
-    // Lọc theo: Trạng thái bật + Đơn tối thiểu + Khoảng thời gian hiệu lực
-    const eligiblePromos = this.promotionsList.filter(p => {
-        const active = (p.isActive === true || p.isActive === 'true');
-        const minVal = Number(p.minOrderValue) || 0;
-        
-        // Kiểm tra thời gian bắt đầu (nếu có cài)
-        const startValid = p.startDate ? (now >= new Date(p.startDate).getTime()) : true;
-        // Kiểm tra thời gian kết thúc (nếu có cài)
-        const endValid = p.endDate ? (now <= new Date(p.endDate).getTime()) : true;
+            const eligiblePromos = this.promotionsList.filter(p => {
+                const active = (p.isActive === true || p.isActive === 'true');
+                const minVal = Number(p.minOrderValue) || 0;
+                const startValid = p.startDate ? (now >= new Date(p.startDate).getTime()) : true;
+                const endValid = p.endDate ? (now <= new Date(p.endDate).getTime()) : true;
 
-        return active && (sub >= minVal) && startValid && endValid;
-    });
+                return active && (sub >= minVal) && startValid && endValid;
+            });
 
-    if (eligiblePromos.length === 0) return null;
+            if (eligiblePromos.length === 0) return null;
 
-    // Ưu tiên chọn chương trình có mức % giảm cao nhất
-    return eligiblePromos.sort((a, b) => Number(b.discountPercent) - Number(a.discountPercent))[0];
-},
+            return eligiblePromos.sort((a, b) => Number(b.discountPercent) - Number(a.discountPercent))[0];
+        },
 
-        // Tự động tính chiết khấu (Ưu tiên Khuyến mãi tự động trước)
         get discountCalculated() {
-    const sub = this.subTotal();
-    if (sub <= 0) return 0;
+            const sub = this.subTotal();
+            if (sub <= 0) return 0;
 
-    // Ưu tiên 1: Tự động ăn theo Khuyến mãi hệ thống
-    if (this.matchedPromotion) {
-        const percent = Number(this.matchedPromotion.discountPercent) || 0;
-        return (sub * percent) / 100;
-    }
+            // Ưu tiên 1: Mã Voucher (Đánh giá Maps hoặc Mini Game) đã áp dụng
+            if (this.appliedVoucherInfo) {
+                if (this.appliedVoucherInfo.type === 'discount') {
+                    return (sub * (Number(this.appliedVoucherInfo.value) || 0)) / 100;
+                } else if (this.appliedVoucherInfo.type === 'voucher') {
+                    return Math.min(sub, Number(this.appliedVoucherInfo.value) || 0);
+                }
+            }
 
-    // Ưu tiên 2: Giảm giá nhập tay nếu không có khuyến mãi
-    if (this.discountType === 'percent') {
-        return (sub * (Number(this.discountPercent) || 0)) / 100;
-    } else {
-        return Math.min(sub, Number(this.discountAmount) || 0);
-    }
-},
+            // Ưu tiên 2: Tự động ăn theo Khuyến mãi hệ thống
+            if (this.matchedPromotion) {
+                const percent = Number(this.matchedPromotion.discountPercent) || 0;
+                return (sub * percent) / 100;
+            }
 
-       // 3. Tính tổng tiền thanh toán cuối cùng
-finalTotal() {
-    const sub = this.subTotal();
-    const total = sub - this.discountCalculated + (Number(this.surcharge) || 0);
-    return Math.max(0, total);
-},
+            // Ưu tiên 3: Giảm giá nhập tay nếu không có khuyến mãi
+            if (this.discountType === 'percent') {
+                return (sub * (Number(this.discountPercent) || 0)) / 100;
+            } else {
+                return Math.min(sub, Number(this.discountAmount) || 0);
+            }
+        },
+
+        finalTotal() {
+            const sub = this.subTotal();
+            const total = sub - this.discountCalculated + (Number(this.surcharge) || 0);
+            return Math.max(0, total);
+        },
+
+        get returnChange() {
+            const given = Number(this.customerGivenMoney) || 0;
+            const total = this.finalTotal();
+            return Math.max(0, given - total);
+        },
 
         saveTableOrder() {
             if (!this.selectedTable) { alert('Vui lòng chọn bàn trước!'); return; }
@@ -997,34 +1045,32 @@ finalTotal() {
             const savedTableName = this.selectedTable.name;
             alert(`Đã lưu order cho ${savedTableName}!`);
 
-            // Tự động chuyển về tab Sơ đồ bàn & dọn sạch order đang hiển thị
             this.selectedTable = null;
             this.currentOrder.items = [];
             this.currentTab = 'tables';
         },
 
         cancelOrder() {
-    if (!this.selectedTable) { alert('Vui lòng chọn bàn cần hủy order!'); return; }
-    if (this.currentOrder.items.length === 0) { alert('Bàn này hiện chưa có món nào trong order!'); return; }
+            if (!this.selectedTable) { alert('Vui lòng chọn bàn cần hủy order!'); return; }
+            if (this.currentOrder.items.length === 0) { alert('Bàn này hiện chưa có món nào trong order!'); return; }
 
-    if (!confirm(`Bạn có chắc chắn muốn HỦY TOÀN BỘ ORDER của ${this.selectedTable.name}?`)) return;
+            if (!confirm(`Bạn có chắc chắn muốn HỦY TOÀN BỘ ORDER của ${this.selectedTable.name}?`)) return;
 
-    const itemsSummary = this.currentOrder.items.map(i => `${i.qty}x ${i.name}`).join(', ');
-    const tableName = this.selectedTable.name;
+            const itemsSummary = this.currentOrder.items.map(i => `${i.qty}x ${i.name}`).join(', ');
+            const tableName = this.selectedTable.name;
 
-    db.ref('tableOrders/' + this.selectedTable.id).remove();
-    db.ref('tables/' + this.selectedTable.id).update({ status: 'empty' });
+            db.ref('tableOrders/' + this.selectedTable.id).remove();
+            db.ref('tables/' + this.selectedTable.id).update({ status: 'empty' });
 
-    delete this.tableOrders[this.selectedTable.id];
-    this.currentOrder.items = [];
-    this.selectedTable.status = 'empty';
-    this.currentTab = 'tables';
+            delete this.tableOrders[this.selectedTable.id];
+            this.currentOrder.items = [];
+            this.selectedTable.status = 'empty';
+            this.currentTab = 'tables';
 
-    // GHI LOG
-    this.logActivity('HỦY ORDER BÀN', `Hủy toàn bộ món đang gọi tại ${tableName}. Món hủy gồm: [${itemsSummary}]`);
+            this.logActivity('HỦY ORDER BÀN', `Hủy toàn bộ món đang gọi tại ${tableName}. Món hủy gồm: [${itemsSummary}]`);
 
-    alert(`Đã hủy order của ${tableName}!`);
-},
+            alert(`Đã hủy order của ${tableName}!`);
+        },
 
         openPaymentModal() {
             if (!this.selectedTable || this.currentOrder.items.length === 0) {
@@ -1050,7 +1096,6 @@ finalTotal() {
             // 1. Trừ kho tự động
             let exportedItems = [];
             this.currentOrder.items.forEach(cartItem => {
-                // Trừ kho Nguyên Vật Liệu (NVL) nếu món có định lượng công thức
                 if (cartItem.recipeList && Array.isArray(cartItem.recipeList)) {
                     cartItem.recipeList.forEach(recipeItem => {
                         let inv = this.inventoryNVL.find(i => i.id === recipeItem.invId);
@@ -1063,20 +1108,15 @@ finalTotal() {
                     });
                 }
                 
-                // Trừ kho Sản Phẩm / Hàng bán sẵn (Lấy trực tiếp từ menu)
                 let matchedSP = this.inventorySP.find(sp => sp.name.toLowerCase() === cartItem.name.toLowerCase());
                 if (matchedSP) {
                     let currentStock = matchedSP.stock !== undefined ? Number(matchedSP.stock) : 0;
                     let newStockSP = Math.max(0, currentStock - cartItem.qty);
-                    
-                    // Cập nhật tồn kho trực tiếp vào nhánh menu trên Firebase
                     db.ref('menu/' + matchedSP.id).update({ stock: newStockSP });
-                    
                     exportedItems.push({ id: matchedSP.id, name: matchedSP.name, qty: cartItem.qty, unit: matchedSP.unit });
                 }
             });
 
-            // Ghi nhận lịch sử xuất kho (XUAT) để báo cáo Xuất-Nhập-Tồn tính chính xác tổng xuất
             if (exportedItems.length > 0) {
                 db.ref('inventoryHistory').push({
                     type: 'XUAT',
@@ -1088,13 +1128,11 @@ finalTotal() {
                 });
             }
 
-            // ================= SỬA TẠO ID HÓA ĐƠN TỰ ĐỘNG TỪ FIREBASE =================
             const newOrderRef = db.ref('orders').push();
             const orderId = newOrderRef.key;
 
-            // 2. Tạo đối tượng hóa đơn lưu trữ & in ấn kèm ID chuẩn
             const orderData = {
-                id: orderId, // Thêm thuộc tính id để tạo mã QR mở quà chính xác
+                id: orderId,
                 table: this.selectedTable.name,
                 area: this.selectedTable.area,
                 items: [...this.currentOrder.items],
@@ -1107,18 +1145,21 @@ finalTotal() {
                 timestamp: new Date().toISOString()
             };
 
-            // 3. Ghi đơn hàng lên Firebase bằng .set() thay vì .push()
             newOrderRef.set(orderData);
             db.ref('tables/' + this.selectedTable.id).update({ status: 'empty' });
             db.ref('tableOrders/' + this.selectedTable.id).remove();
-            // =========================================================================
 
-            // 4. Đánh dấu mã quà tặng (Voucher) đã được sử dụng trên Firebase (tránh dùng lại)
+            // 4. Tự động xóa Voucher Maps trên Firebase sau khi sử dụng xong (hoặc đánh dấu đã dùng với Mini Game)
             if (this.appliedVoucherInfo && this.appliedVoucherInfo.key) {
-                db.ref('wonGifts/' + this.appliedVoucherInfo.key).update({
-                    isUsed: true,
-                    usedAt: new Date().toISOString()
-                });
+                if (this.appliedVoucherInfo.source === 'maps') {
+                    db.ref('vouchers/' + this.appliedVoucherInfo.key).remove();
+                } else {
+                    db.ref('wonGifts/' + this.appliedVoucherInfo.key).update({
+                        isUsed: true,
+                        usedAt: new Date().toISOString(),
+                        usedOrderId: orderId
+                    });
+                }
             }
 
             // 5. Gửi thông báo Bot Telegram
@@ -1136,7 +1177,7 @@ finalTotal() {
             this.selectedTable.status = 'empty';
             this.selectedTable = null;
             this.currentOrder.items = [];
-            this.appliedVoucherInfo = null; // Xóa trạng thái voucher sau khi thanh toán xong
+            this.appliedVoucherInfo = null;
             this.discountPercent = 0;
             this.discountAmount = 0;
             this.currentTab = 'tables';
@@ -1145,10 +1186,6 @@ finalTotal() {
             setTimeout(() => {
                 this.printReceipt('final-bill-print-area');
             }, 300);
-        },
-        printTemporaryBill() {
-            if (!this.selectedTable || this.currentOrder.items.length === 0) { alert('Không có dữ liệu hóa đơn!'); return; }
-            this.showBillModal = true;
         },
 
         // ================= ĐỔI / GỘP / TÁCH BÀN =================
@@ -1340,7 +1377,7 @@ finalTotal() {
                 image: (this.menuForm.image || '').trim(),
                 category: this.menuForm.category,
                 price: Number(this.menuForm.price) || 0,
-                unit: (this.menuForm.unit || 'ly').trim(), // Lưu đơn vị tính
+                unit: (this.menuForm.unit || 'ly').trim(),
                 recipeList: this.menuForm.recipeList || []
             };
             if (this.isEditingMenu) db.ref('menu/' + this.menuForm.id).update(payload);
@@ -1391,6 +1428,7 @@ finalTotal() {
             };
             reader.readAsArrayBuffer(file);
         },
+
         // ================= QR CODE & DUYỆT ĐƠN KHÁCH TỰ ĐẶT =================
         getTableQrUrl(table) {
             const currentUrl = window.location.href.split('?')[0].split('#')[0];
@@ -1505,7 +1543,6 @@ finalTotal() {
                             font-weight: 700;
                             line-height: 1.35;
                         }
-                        /* Tái tạo layout Flex & Căn lề thay thế Tailwind để không phải chờ CDN */
                         .space-y-3 > * + * { margin-top: 8px; }
                         .space-y-1 > * + * { margin-top: 4px; }
                         .space-y-0\\.5 > * + * { margin-top: 2px; }
@@ -1526,12 +1563,10 @@ finalTotal() {
                         .mt-1 { margin-top: 4px; }
                         .mb-1 { margin-bottom: 4px; }
 
-                        /* Đường kẻ phân cách đậm nét */
                         .border-b { border-bottom: 1px dashed #000000 !important; }
                         .border-t { border-top: 1px dashed #000000 !important; }
                         .border-y { border-top: 1px dashed #000000 !important; border-bottom: 1px dashed #000000 !important; }
 
-                        /* Cỡ chữ & Độ đậm tối đa cho đầu in nhiệt */
                         h3 {
                             margin: 0 0 2px 0;
                             font-size: 15px !important;
@@ -1557,7 +1592,6 @@ finalTotal() {
                             font-weight: 900 !important;
                         }
 
-                        /* Ép nét mã QR đen trắng sắc sảo */
                         img {
                             width: 125px !important;
                             height: 125px !important;
@@ -1613,33 +1647,30 @@ finalTotal() {
             }
         },
 
-// 2. Mở modal xem phiếu tạm tính
-printTemporaryBill() {
-    if (!this.selectedTable || this.currentOrder.items.length === 0) {
-        alert('Không có dữ liệu hóa đơn!');
-        return;
-    }
-    this.showBillModal = true;
-},
+        printTemporaryBill() {
+            if (!this.selectedTable || this.currentOrder.items.length === 0) {
+                alert('Không có dữ liệu hóa đơn!');
+                return;
+            }
+            this.showBillModal = true;
+        },
 
         deleteOrderHistory(orderId) {
-    if (!this.hasPermission(['Quản lý'])) {
-        alert('Chỉ tài khoản Quản lý mới có quyền xóa hóa đơn!');
-        return;
-    }
-    if (confirm('Bạn có chắc chắn muốn xóa hóa đơn này khỏi hệ thống?')) {
-        const order = this.ordersList.find(o => o.id === orderId);
-        const orderInfo = order ? `Bàn: ${order.table}, Tổng tiền: ${Number(order.total || 0).toLocaleString()}đ` : `Mã: ${orderId}`;
-        
-        db.ref('orders/' + orderId).remove();
-        
-        // GHI LOG
-        this.logActivity('XÓA HÓA ĐƠN', `Xóa vĩnh viễn hóa đơn (${orderInfo})`);
-        
-        alert('Đã xóa hóa đơn thành công!');
-        this.showBillDetailModal = false;
-    }
-},
+            if (!this.hasPermission(['Quản lý'])) {
+                alert('Chỉ tài khoản Quản lý mới có quyền xóa hóa đơn!');
+                return;
+            }
+            if (confirm('Bạn có chắc chắn muốn xóa hóa đơn này khỏi hệ thống?')) {
+                const order = this.ordersList.find(o => o.id === orderId);
+                const orderInfo = order ? `Bàn: ${order.table}, Tổng tiền: ${Number(order.total || 0).toLocaleString()}đ` : `Mã: ${orderId}`;
+                
+                db.ref('orders/' + orderId).remove();
+                this.logActivity('XÓA HÓA ĐƠN', `Xóa vĩnh viễn hóa đơn (${orderInfo})`);
+                
+                alert('Đã xóa hóa đơn thành công!');
+                this.showBillDetailModal = false;
+            }
+        },
 
         openEditBillModal(b) {
             if (!this.hasPermission(['Quản lý'])) {
@@ -1659,28 +1690,27 @@ printTemporaryBill() {
         },
 
         saveEditedBill() {
-    if (!this.editingBillForm.id) return;
-    
-    db.ref('orders/' + this.editingBillForm.id).update({
-        table: this.editingBillForm.table,
-        paymentMethod: this.editingBillForm.paymentMethod,
-        total: Number(this.editingBillForm.total) || 0,
-        note: this.editingBillForm.note || ''
-    });
+            if (!this.editingBillForm.id) return;
+            
+            db.ref('orders/' + this.editingBillForm.id).update({
+                table: this.editingBillForm.table,
+                paymentMethod: this.editingBillForm.paymentMethod,
+                total: Number(this.editingBillForm.total) || 0,
+                note: this.editingBillForm.note || ''
+            });
 
-    // GHI LOG
-    this.logActivity('SỬA HÓA ĐƠN', `Chỉnh sửa hóa đơn mã [${this.editingBillForm.id}] -> Bàn: ${this.editingBillForm.table}, PT: ${this.editingBillForm.paymentMethod}, Tiền mới: ${Number(this.editingBillForm.total).toLocaleString()}đ`);
+            this.logActivity('SỬA HÓA ĐƠN', `Chỉnh sửa hóa đơn mã [${this.editingBillForm.id}] -> Bàn: ${this.editingBillForm.table}, PT: ${this.editingBillForm.paymentMethod}, Tiền mới: ${Number(this.editingBillForm.total).toLocaleString()}đ`);
 
-    alert('Đã cập nhật hóa đơn thành công!');
-    this.showEditBillModal = false;
-    
-    if (this.selectedBillToView && this.selectedBillToView.id === this.editingBillForm.id) {
-        this.selectedBillToView.table = this.editingBillForm.table;
-        this.selectedBillToView.paymentMethod = this.editingBillForm.paymentMethod;
-        this.selectedBillToView.total = Number(this.editingBillForm.total) || 0;
-        this.selectedBillToView.note = this.editingBillForm.note || '';
-    }
-},
+            alert('Đã cập nhật hóa đơn thành công!');
+            this.showEditBillModal = false;
+            
+            if (this.selectedBillToView && this.selectedBillToView.id === this.editingBillForm.id) {
+                this.selectedBillToView.table = this.editingBillForm.table;
+                this.selectedBillToView.paymentMethod = this.editingBillForm.paymentMethod;
+                this.selectedBillToView.total = Number(this.editingBillForm.total) || 0;
+                this.selectedBillToView.note = this.editingBillForm.note || '';
+            }
+        },
 
         get filteredOrdersList() {
             let list = [...this.ordersList].reverse();
@@ -1773,7 +1803,7 @@ printTemporaryBill() {
                 targetWarehouse: this.importTab === 'sp' ? 'Kho Sản Phẩm (Thực đơn)' : 'Kho Nguyên Vật Liệu',
                 supplier: this.importOrder.supplier,
                 note: this.importOrder.note || '',
-                paymentMethod: this.importOrder.paymentMethod || 'Tiền mặt', // Đảm bảo lưu đúng hình thức (Tiền mặt, Chuyển khoản, Công nợ)
+                paymentMethod: this.importOrder.paymentMethod || 'Tiền mặt',
                 totalAmount: totalMoney,
                 items: [...this.importOrder.items],
                 timestamp: new Date().toISOString()
@@ -1787,22 +1817,17 @@ printTemporaryBill() {
                 alert(`Lập phiếu nhập kho thành công! Tổng tiền: ${totalMoney.toLocaleString()}đ`);
             }
 
-            // Nếu thanh toán bằng Tiền mặt ngay thì mới tự động lập phiếu Chi vào sổ quỹ
             if (this.importOrder.paymentMethod === 'Tiền mặt' && totalMoney > 0 && !this.editingImportId) {
                 db.ref('cashFlow').push({
-                type: 'CHI',
-                category: 'Mua nguyên vật liệu ngoài',
-                amount: amount,
-                recipient: this.payDebtForm.supplierName,
-                note: this.payDebtForm.note.trim() || `Thanh toán trả công nợ nhà cung cấp ${this.payDebtForm.supplierName}`,
-                paymentMethod: this.payDebtForm.paymentMethod || 'Tiền mặt',
-                created_by: this.currentUser ? this.currentUser.name : 'Quản lý',
-                timestamp: new Date().toISOString()
-            });
-
-            alert(`Đã thanh toán thành công ${amount.toLocaleString()}đ cho nhà cung cấp ${this.payDebtForm.supplierName}! Phiếu chi đã được ghi vào sổ quỹ.`);
-            this.showPayDebtModal = false;
-        
+                    type: 'CHI',
+                    category: 'Mua nguyên vật liệu ngoài',
+                    amount: totalMoney,
+                    recipient: this.importOrder.supplier,
+                    note: this.importOrder.note.trim() || `Thanh toán nhập kho từ NCC ${this.importOrder.supplier}`,
+                    paymentMethod: 'Tiền mặt',
+                    created_by: this.currentUser ? this.currentUser.name : 'Quản lý',
+                    timestamp: new Date().toISOString()
+                });
             }
 
             this.importViewMode = 'list';
@@ -1820,7 +1845,6 @@ printTemporaryBill() {
         },
         deleteSupplier(id) { if (confirm('Xóa NCC này?')) db.ref('suppliers/' + id).remove(); },
 
-        // Báo cáo Xuất - Nhập - Tồn có tích hợp bộ lọc từ khóa nhanh
         get xntReport() {
             let allItems = [
                 ...this.inventoryNVL.map(i => ({ ...i, typeName: 'Nguyên vật liệu', isNVL: true })),
@@ -1853,7 +1877,7 @@ printTemporaryBill() {
                     name: item.name, 
                     unit: item.unit || 'g', 
                     typeName: item.typeName,
-                    isNVL: item.isNVL, // <--- Quan trọng để biết cập nhật vào bảng nào
+                    isNVL: item.isNVL,
                     initialStock: initialStock,
                     importStock: totalImport, 
                     exportStock: totalExport, 
@@ -1861,6 +1885,7 @@ printTemporaryBill() {
                 };
             });
         },
+
         // ================= SỔ QUỸ THU CHI =================
         get filteredCashFlowList() {
             const posIncomeRows = (this.ordersList || []).map(order => ({
@@ -1930,17 +1955,13 @@ printTemporaryBill() {
             return (this.totalAutoPosIncome + this.totalManualIncome) - this.totalExpenses;
         },
 
-        // Getter tự động tổng hợp tổng tiền nhập và công nợ của từng Nhà Cung Cấp
         get suppliersWithDebt() {
             const list = this.suppliersList || [];
-            
-            // Chuẩn hóa inventoryHistory từ object Firebase sang mảng an toàn
             const rawHistory = this.inventoryHistory;
             const history = Array.isArray(rawHistory) 
                 ? rawHistory 
                 : (rawHistory ? Object.keys(rawHistory).map(k => ({ id: k, ...rawHistory[k] })) : []);
 
-            // Chuẩn hóa cashFlowList từ object Firebase sang mảng an toàn
             const rawCashFlow = this.cashFlowList;
             const cashFlows = Array.isArray(rawCashFlow) 
                 ? rawCashFlow 
@@ -1958,14 +1979,12 @@ printTemporaryBill() {
                         totalImport += amt;
                         
                         const method = (h.paymentMethod || '').trim().toLowerCase();
-                        // Nếu là công nợ hoặc chuyển khoản (hoặc bất kỳ hình thức nào không phải tiền mặt ngay)
-                        if (method.includes('công nợ') || method === 'công nợ' || method !== 'tiền mặt' && method !== 'tien mat') {
+                        if (method.includes('công nợ') || method === 'công nợ' || (method !== 'tiền mặt' && method !== 'tien mat')) {
                             totalDebt += amt;
                         }
                     }
                 });
 
-                // Trừ đi các khoản đã thanh toán trả nợ qua phiếu chi
                 cashFlows.forEach(cf => {
                     const cfRecipient = (cf.recipient || '').trim().toLowerCase();
                     if (cf.type === 'CHI' && cfRecipient === supName) {
@@ -1981,7 +2000,6 @@ printTemporaryBill() {
             });
         },
 
-        // Hàm trả công nợ (Tự động lập phiếu chi trừ nợ)
         paySupplierDebt(sup) {
             const debt = sup.currentDebt || 0;
             if (debt <= 0) {
@@ -1997,7 +2015,6 @@ printTemporaryBill() {
                 if (!confirm(`Số tiền trả (${amount.toLocaleString()}đ) lớn hơn số nợ hiện tại (${debt.toLocaleString()}đ). Bạn có muốn tiếp tục?`)) return;
             }
 
-            // Tạo phiếu chi tự động hạch toán vào Sổ Quỹ Thu Chi
             db.ref('cashFlow').push({
                 type: 'CHI',
                 category: 'Mua nguyên vật liệu ngoài',
@@ -2023,6 +2040,7 @@ printTemporaryBill() {
             this.cashFlowForm = { ...c }; 
             this.showCashFlowModal = true; 
         },
+
         openEditStockModal(row) {
             this.editStockForm = {
                 id: row.id,
@@ -2037,21 +2055,15 @@ printTemporaryBill() {
             if (!this.editStockForm.id) return;
             const newTargetStock = Number(this.editStockForm.stock) || 0;
             
-            // 1. Tìm thông tin dòng báo cáo hiện tại để lấy tổng nhập, tổng xuất
             const currentItem = this.xntReport.find(i => String(i.id) === String(this.editStockForm.id));
             if (!currentItem) return;
 
-            // 2. Tính ngược lại số lượng cần nhập bổ sung (hoặc điều chỉnh) vào lịch sử kho
-            // Công thức mong muốn: Tồn Cuối mới = Tồn Đầu cũ + Tổng Nhập mới - Tổng Xuất
-            // Suy ra: Tổng Nhập mới = Tồn Cuối mới - Tồn Đầu cũ + Tổng Xuất
             const totalImportNeeded = newTargetStock - currentItem.initialStock + currentItem.exportStock;
             const diffImport = totalImportNeeded - currentItem.importStock;
 
-            // 3. Cập nhật tồn kho trực tiếp vào cơ sở dữ liệu
             const refPath = this.editStockForm.isNVL ? 'inventoryNVL/' : 'menu/';
             db.ref(refPath + this.editStockForm.id).update({ stock: newTargetStock });
 
-            // 4. Nếu có sự chênh lệch nhập, tự động tạo một "Phiếu điều chỉnh tồn đầu/nhập kỳ" để cân đối số liệu báo cáo XNT
             if (diffImport !== 0) {
                 db.ref('inventoryHistory').push({
                     type: 'NHAP',
@@ -2073,7 +2085,7 @@ printTemporaryBill() {
             alert(`Đã điều chỉnh thành công tồn kho cho "${this.editStockForm.name}"! Số liệu Tồn đầu và Tồn cuối đã được cân đối.`);
             this.showEditStockModal = false;
         },
-        // Hàm mở modal trả nợ
+
         openPayDebtModal(sup) {
             const debt = sup.currentDebt || 0;
             if (debt <= 0) {
@@ -2085,14 +2097,13 @@ printTemporaryBill() {
                 supplierId: sup.id,
                 supplierName: sup.name,
                 maxDebt: debt,
-                amount: debt, // Mặc định điền toàn bộ số tiền còn nợ
+                amount: debt,
                 paymentMethod: 'Tiền mặt',
                 note: `Thanh toán trả công nợ nhà cung cấp ${sup.name}`
             };
             this.showPayDebtModal = true;
         },
 
-        // Hàm xác nhận thanh toán công nợ (Tự động lập phiếu chi)
         confirmPaySupplierDebt() {
             const amount = Number(this.payDebtForm.amount) || 0;
             if (amount <= 0) {
@@ -2106,7 +2117,6 @@ printTemporaryBill() {
                 }
             }
 
-            // Tạo phiếu chi tự động hạch toán vào Sổ Quỹ Thu Chi
             db.ref('cashFlow').push({
                 type: 'CHI',
                 category: 'Mua nguyên vật liệu ngoài',
@@ -2121,6 +2131,7 @@ printTemporaryBill() {
             alert(`Đã thanh toán thành công ${amount.toLocaleString()}đ cho nhà cung cấp ${this.payDebtForm.supplierName}! Phiếu chi đã được ghi vào sổ quỹ.`);
             this.showPayDebtModal = false;
         },
+
         saveCashFlow() {
             if (!this.cashFlowForm.amount || Number(this.cashFlowForm.amount) <= 0) {
                 alert('Vui lòng nhập số tiền hợp lệ (> 0)!');
@@ -2151,6 +2162,7 @@ printTemporaryBill() {
             alert(`Đã lưu phiếu ${payload.type === 'CHI' ? 'chi' : 'thu'} thành công!`);
             this.showCashFlowModal = false;
         },
+
         openPrizeModal() {
             this.isEditingPrize = false;
             this.prizeForm = { id: null, name: '', image: '', type: 'discount', value: 10, chance: 20, isActive: true };
@@ -2198,69 +2210,216 @@ printTemporaryBill() {
                 db.ref('miniGamePrizes/' + id).remove();
             }
         },
-        // Hàm kiểm tra và áp dụng mã quà tặng
+
+        // ================= XỬ LÝ VOUCHER ĐÁNH GIÁ GOOGLE MAPS (ĐỒNG BỘ NHÁNH 'vouchers') =================
+        get pendingMapsVouchers() {
+            return (this.mapsVouchersList || []).filter(v => v.status === 'pending');
+        },
+
+        get approvedMapsVouchers() {
+            return (this.mapsVouchersList || []).filter(v => v.status === 'approved' && !v.isUsed);
+        },
+
+        // Thu ngân / Quản lý xác nhận cấp mã voucher cho khách đánh giá Maps
+        approveMapsVoucher(item) {
+            const codeKey = item.code || item.id;
+            const type = item.discountType || this.storeSettings.mapsDefaultDiscountType || 'percent';
+            const value = Number(item.discountValue || item.discountPercent || this.storeSettings.mapsDefaultDiscountValue || 10);
+            const label = type === 'percent' 
+                ? `Giảm ${value}% (Đánh giá Google Maps)` 
+                : `Giảm ${value.toLocaleString()}đ (Đánh giá Google Maps)`;
+
+            db.ref('vouchers/' + codeKey).update({
+                status: 'approved',
+                code: codeKey,
+                discountType: type,
+                discountValue: value,
+                discountPercent: type === 'percent' ? value : 0,
+                prizeName: label,
+                isUsed: false,
+                approvedBy: this.currentUser ? this.currentUser.name : 'Thu ngân',
+                approvedAt: Date.now(),
+                updatedAt: Date.now()
+            });
+
+            const teleMsg = `⭐ <b>ĐÃ DUYỆT VOUCHER ĐÁNH GIÁ MAPS</b>\n👤 Khách: <b>${item.customerName || item.reviewerName || 'Khách lẻ'}</b>\n🎟️ Mã Voucher: <b>${codeKey}</b>\n🎁 Ưu đãi: <b>${label}</b>\n✅ Người duyệt: ${this.currentUser ? this.currentUser.name : 'Thu ngân'}`;
+            this.sendTelegramMessage(teleMsg);
+
+            this.mapsVoucherTab = 'approved';
+            alert(`Đã xác nhận mở khóa mã voucher: ${codeKey}\nƯu đãi: ${label}`);
+        },
+
+        // Tạo nhanh mã Voucher Maps trực tiếp tại quầy
+        createDirectMapsVoucher() {
+            const type = this.mapsApproveForm.discountType || 'percent';
+            const value = Number(this.mapsApproveForm.discountValue) || 10;
+            const randomPart = Math.random().toString(36).substring(2, 6).toUpperCase();
+            const generatedCode = 'NEXA10-' + randomPart;
+            const now = new Date();
+            const createdAtText = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + now.toLocaleDateString('vi-VN');
+            const label = type === 'percent' 
+                ? `Giảm ${value}% (Đánh giá Google Maps)` 
+                : `Giảm ${value.toLocaleString()}đ (Đánh giá Google Maps)`;
+
+            db.ref('vouchers/' + generatedCode).set({
+                code: generatedCode,
+                source: 'Google Maps (Tại quầy)',
+                reviewerName: 'Khách xác nhận tại quầy',
+                status: 'approved',
+                discountType: type,
+                discountValue: value,
+                discountPercent: type === 'percent' ? value : 0,
+                prizeName: label,
+                isUsed: false,
+                approvedBy: this.currentUser ? this.currentUser.name : 'Thu ngân',
+                createdAt: now.getTime(),
+                createdAtText: createdAtText,
+                approvedAt: now.getTime()
+            });
+
+            if (this.showPaymentModal) {
+                this.giftVoucherCode = generatedCode;
+                this.applyGiftVoucher();
+                this.showMapsVoucherModal = false;
+            } else {
+                this.mapsVoucherTab = 'approved';
+                alert(`Đã tạo thành công mã Voucher: ${generatedCode}`);
+            }
+        },
+
+        rejectMapsVoucher(item) {
+            const codeKey = item.code || item.id;
+            if (confirm('Từ chối yêu cầu nhận voucher đánh giá Maps này?')) {
+                db.ref('vouchers/' + codeKey).update({
+                    status: 'rejected',
+                    rejectedBy: this.currentUser ? this.currentUser.name : 'Thu ngân',
+                    rejectedAt: Date.now(),
+                    updatedAt: Date.now()
+                });
+            }
+        },
+
+        deleteMapsVoucher(item) {
+            const codeKey = item.code || item.id;
+            if (confirm(`Xóa mã voucher "${codeKey}" khỏi hệ thống?`)) {
+                db.ref('vouchers/' + codeKey).remove();
+            }
+        },
+
+        clearAllApprovedMapsVouchers() {
+            const list = this.approvedMapsVouchers;
+            if (list.length === 0) return;
+            if (confirm(`Xóa toàn bộ ${list.length} mã voucher đã cấp chưa sử dụng?`)) {
+                list.forEach(v => {
+                    db.ref('vouchers/' + (v.code || v.id)).remove();
+                });
+            }
+        },
+
+        // Hàm kiểm tra và áp dụng mã quà tặng HOẶC mã Voucher Google Maps
         applyGiftVoucher() {
-     const code = (this.giftVoucherCode || '').trim().toUpperCase();
-    if (!code) {
-        alert('Vui lòng nhập mã quà tặng!');
-        return;
-    }
-    
-
-    // Kiểm tra mã tồn tại trên Firebase (trong nhánh wonGifts hoặc bảng quản lý voucher)
-    db.ref('wonGifts').orderByChild('code').equalTo(code).once('value', async snap => {
-        const data = snap.val();
-        if (!data) {
-            alert('Mã quà tặng không tồn tại hoặc đã hết hạn!');
-            return;
-        }
-
-        const voucherKey = Object.keys(data)[0];
-        const voucherData = data[voucherKey];
-
-        if (voucherData.isUsed) {
-            alert('Mã quà tặng này đã được sử dụng trước đó!');
-            return;
-        }
-
-        // Tìm thông tin loại quà tương ứng trong miniGamePrizes để áp dụng giá trị
-        db.ref('miniGamePrizes').once('value', prizeSnap => {
-            const prizes = prizeSnap.val();
-            let matchedPrize = null;
-            if (prizes) {
-                const prizeList = Object.values(prizes);
-                matchedPrize = prizeList.find(p => p.name === voucherData.prizeName);
+            const code = (this.giftVoucherCode || '').trim().toUpperCase();
+            if (!code) {
+                alert('Vui lòng nhập mã voucher / mã quà tặng!');
+                return;
             }
 
-            this.appliedVoucherInfo = {
-                key: voucherKey,
-                code: code,
-                name: voucherData.prizeName,
-                type: matchedPrize ? matchedPrize.type : 'discount',
-                value: matchedPrize ? matchedPrize.value : 0
-            };
+            // 1. Kiểm tra trong nhánh 'vouchers' (Voucher đánh giá Google Maps) trước
+            db.ref('vouchers/' + code).once('value', snap => {
+                const vObj = snap.val();
+                if (vObj) {
+                    if (vObj.status === 'pending') {
+                        alert('Mã voucher này đang chờ quầy xác nhận duyệt! Vui lòng bấm Duyệt trong danh sách Voucher Maps trước.');
+                        return;
+                    }
+                    if (vObj.status === 'rejected') {
+                        alert('Mã voucher này đã bị từ chối!');
+                        return;
+                    }
+                    if (vObj.status === 'used' || vObj.isUsed) {
+                        alert('Mã voucher đánh giá Maps này đã được sử dụng trước đó!');
+                        return;
+                    }
 
-            // Nếu là giảm giá %, tự động cập nhật mức giảm
-            if (this.appliedVoucherInfo.type === 'discount') {
-                this.discountType = 'percent';
-                this.discountPercent = this.appliedVoucherInfo.value;
-            } else if (this.appliedVoucherInfo.type === 'voucher') {
-                this.discountType = 'amount';
-                this.discountAmount = this.appliedVoucherInfo.value;
-            }
+                    const type = vObj.discountType === 'amount' ? 'voucher' : 'discount';
+                    const val = Number(vObj.discountValue !== undefined ? vObj.discountValue : (vObj.discountPercent || 10));
 
-            alert(`Đã áp dụng thành công mã quà tặng: ${voucherData.prizeName}!`);
-            this.giftVoucherCode = '';
-        });
-    });
-},
+                    this.appliedVoucherInfo = {
+                        source: 'maps',
+                        key: code,
+                        code: code,
+                        name: vObj.prizeName || (type === 'discount' ? `Voucher Maps -${val}%` : `Voucher Maps -${val.toLocaleString()}đ`),
+                        type: type,
+                        value: val
+                    };
 
-removeGiftVoucher() {
-    this.appliedVoucherInfo = null;
-    this.discountPercent = 0;
-    this.discountAmount = 0;
-},
-// ================= ĐẶT HÀM GET GIFT QR URL TẠI ĐÂY =================
+                    if (type === 'discount') {
+                        this.discountType = 'percent';
+                        this.discountPercent = val;
+                    } else {
+                        this.discountType = 'amount';
+                        this.discountAmount = val;
+                    }
+
+                    alert(`Đã áp dụng thành công: ${this.appliedVoucherInfo.name}!`);
+                    this.giftVoucherCode = '';
+                    return;
+                }
+
+                // 2. Nếu không có trong vouchers thì tìm trong nhánh wonGifts (Mini Game)
+                db.ref('wonGifts').orderByChild('code').equalTo(code).once('value', giftSnap => {
+                    const data = giftSnap.val();
+                    if (!data) {
+                        alert('Mã voucher không tồn tại, chưa được duyệt hoặc đã hết hạn!');
+                        return;
+                    }
+
+                    const voucherKey = Object.keys(data)[0];
+                    const voucherData = data[voucherKey];
+
+                    if (voucherData.isUsed) {
+                        alert('Mã quà tặng này đã được sử dụng trước đó!');
+                        return;
+                    }
+
+                    db.ref('miniGamePrizes').once('value', prizeSnap => {
+                        const prizes = prizeSnap.val();
+                        let matchedPrize = null;
+                        if (prizes) {
+                            const prizeList = Object.values(prizes);
+                            matchedPrize = prizeList.find(p => p.name === voucherData.prizeName);
+                        }
+
+                        this.appliedVoucherInfo = {
+                            source: 'minigame',
+                            key: voucherKey,
+                            code: code,
+                            name: voucherData.prizeName,
+                            type: matchedPrize ? matchedPrize.type : 'discount',
+                            value: matchedPrize ? matchedPrize.value : 0
+                        };
+
+                        if (this.appliedVoucherInfo.type === 'discount') {
+                            this.discountType = 'percent';
+                            this.discountPercent = this.appliedVoucherInfo.value;
+                        } else if (this.appliedVoucherInfo.type === 'voucher') {
+                            this.discountType = 'amount';
+                            this.discountAmount = this.appliedVoucherInfo.value;
+                        }
+
+                        alert(`Đã áp dụng thành công mã quà tặng: ${voucherData.prizeName}!`);
+                        this.giftVoucherCode = '';
+                    });
+                });
+            });
+        },
+
+        removeGiftVoucher() {
+            this.appliedVoucherInfo = null;
+            this.discountPercent = 0;
+            this.discountAmount = 0;
+        },
+
         getGiftQrUrl(orderId) {
             const currentUrl = window.location.href.split('?')[0].split('#')[0];
             const basePath = currentUrl.substring(0, currentUrl.lastIndexOf('/'));
@@ -2275,8 +2434,7 @@ removeGiftVoucher() {
 
             return `${basePath}/quatang.html?token=${token}`;
         },
-        // ===================================================================
-        // Hàm random phần thưởng dựa trên tỷ trọng (chance) cấu hình động
+
         playDynamicMiniGame() {
             const activePrizes = this.miniGamePrizes.filter(p => p.isActive);
             if (activePrizes.length === 0) {
@@ -2301,17 +2459,13 @@ removeGiftVoucher() {
         },
 
         deleteCashFlow(id) { 
-    if (confirm('Xóa phiếu này?')) {
-        const flow = this.cashFlowList.find(c => c.id === id);
-        const flowInfo = flow ? `${flow.type} - ${flow.category} - ${Number(flow.amount || 0).toLocaleString()}đ` : id;
-        
-        db.ref('cashFlow/' + id).remove();
-        
-        // GHI LOG
-        this.logActivity('XÓA THU CHI', `Xóa phiếu sổ quỹ: (${flowInfo})`);
-    }
-
+            if (confirm('Xóa phiếu này?')) {
+                const flow = this.cashFlowList.find(c => c.id === id);
+                const flowInfo = flow ? `${flow.type} - ${flow.category} - ${Number(flow.amount || 0).toLocaleString()}đ` : id;
+                
+                db.ref('cashFlow/' + id).remove();
+                this.logActivity('XÓA THU CHI', `Xóa phiếu sổ quỹ: (${flowInfo})`);
+            }
         }
     };
-    
 }
