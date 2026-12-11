@@ -293,13 +293,23 @@
                                 </tr>
                             </template>
                             <template x-for="(item, index) in currentOrder.items" :key="index">
-                                <tr class="hover:bg-slate-50">
-                                    <td class="p-2">
-                                        <p class="font-bold text-slate-800 leading-tight" x-text="item.name"></p>
-                                        <template x-if="item.isGift">
-                                            <span class="text-[9px] bg-purple-100 text-purple-700 px-1 py-0.2 rounded font-bold" x-text="'Tặng: ' + item.giftReason"></span>
-                                        </template>
-                                    </td>
+    <tr class="hover:bg-slate-50">
+        <td class="p-2">
+            <div class="flex items-center gap-1.5">
+                <span class="font-bold text-slate-800 leading-tight" x-text="item.name"></span>
+                <button @click="openItemNoteModal(index)" type="button" title="Ghi chú món"
+                    class="text-[11px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200 flex-shrink-0">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+            </div>
+            <!-- Hiển thị ghi chú nếu có -->
+            <div x-show="item.note" class="text-[11px] text-amber-700 italic mt-0.5">
+                <i class="fa-solid fa-note-sticky mr-1"></i><span x-text="item.note"></span>
+            </div>
+            <template x-if="item.isGift">
+                <span class="text-[9px] bg-purple-100 text-purple-700 px-1 py-0.2 rounded font-bold" x-text="'Tặng: ' + item.giftReason"></span>
+            </template>
+        </td>
                                     <td class="p-2 text-center">
                                         <div class="flex items-center justify-center gap-1">
                                             <button @click="updateQty(index, -1)" class="w-4 h-4 bg-slate-200 rounded flex items-center justify-center font-bold text-[10px]">-</button>
@@ -2121,26 +2131,27 @@
             </div>
 
             <div class="border-y-2 border-dashed border-black py-2 space-y-1.5 text-xs font-bold text-black">
-                <template x-for="item in currentOrder.items" :key="item.name">
-                    <div class="flex justify-between items-start gap-2">
-                        <span class="font-bold text-black" x-text="item.qty + 'x ' + item.name"></span>
-                        <span class="font-black whitespace-nowrap text-black" x-text="(item.price * item.qty).toLocaleString() + 'đ'"></span>
-                    </div>
-                </template>
+                <template x-for="(item, idx) in currentOrder.items" :key="idx">
+    <div>
+        <div class="flex justify-between items-start gap-2">
+            <span class="font-bold text-black" x-text="item.qty + 'x ' + item.name"></span>
+            <span class="font-black whitespace-nowrap text-black" x-text="(item.price * item.qty).toLocaleString() + 'đ'"></span>
+        </div>
+        <div x-show="item.note" class="text-[11px] italic pl-3 text-black">
+            * <span x-text="item.note"></span>
+        </div>
+    </div>
+</template>
             </div>
 
             <div class="space-y-1 text-xs font-bold pt-0.5 text-black">
-                <div class="flex justify-between">
-                    <span>Tiền hàng:</span>
-                    <span class="font-extrabold" x-text="subTotal().toLocaleString() + 'đ'"></span>
-                </div>
                 <template x-if="discountCalculated > 0">
                     <div class="flex justify-between font-extrabold">
                         <span x-text="matchedPromotion ? ('KM (' + matchedPromotion.name + '):') : 'Chiết khấu:'"></span>
                         <span x-text="'-' + discountCalculated.toLocaleString() + 'đ'"></span>
                     </div>
                 </template>
-                <div class="flex justify-between font-black text-base text-black border-t-2 border-dashed border-black pt-1.5">
+                <div class="flex justify-between font-black text-base text-black pt-1">
                     <span>TỔNG CỘNG:</span>
                     <span x-text="finalTotal().toLocaleString() + 'đ'"></span>
                 </div>
@@ -2148,7 +2159,11 @@
 
             <template x-if="storeSettings.bankAccount">
                 <div class="text-center pt-2 border-t border-dashed border-black flex flex-col items-center">
-                    <img :src="`https://img.vietqr.io/image/${storeSettings.bankCode}-${storeSettings.bankAccount}-compact2.png?amount=${finalTotal()}&addInfo=${encodeURIComponent('Thanh toan ' + (selectedTable ? selectedTable.name : ''))}&accountName=${encodeURIComponent(storeSettings.bankAccountName || '')}`" class="w-36 h-36 border border-black p-1 rounded bg-white">
+                    <img :src="`https://img.vietqr.io/image/${storeSettings.bankCode}-${storeSettings.bankAccount}-qr_only.png?amount=${finalTotal()}&addInfo=${encodeURIComponent(('Thanh toan ' + (selectedTable ? selectedTable.name : '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'))}&accountName=${encodeURIComponent(storeSettings.bankAccountName || '')}`" 
+                         style="image-rendering: pixelated;"
+                         class="w-40 h-40 p-1 bg-white">
+                    <p class="text-[11px] font-bold text-black mt-1" x-text="storeSettings.bankCode + ' - ' + storeSettings.bankAccount"></p>
+                    <p class="text-[11px] font-black uppercase text-black" x-text="storeSettings.bankAccountName"></p>
                 </div>
             </template>
             <p class="text-center text-xs font-bold text-black pt-1" x-text="storeSettings.footerMessage || 'Xin cảm ơn quý khách!'"></p>
@@ -2195,26 +2210,27 @@
             </div>
 
             <div class="border-y-2 border-dashed border-black py-2 space-y-1.5 text-xs font-bold text-black">
-                <template x-for="item in (selectedBillToView?.items || [])" :key="item.name">
-                    <div class="flex justify-between items-start gap-2">
-                        <span class="font-bold text-black" x-text="item.qty + 'x ' + item.name"></span>
-                        <span class="font-black whitespace-nowrap text-black" x-text="(item.price * item.qty).toLocaleString() + 'đ'"></span>
-                    </div>
-                </template>
+                <template x-for="(item, idx) in (selectedBillToView?.items || [])" :key="idx">
+    <div>
+        <div class="flex justify-between items-start gap-2">
+            <span class="font-bold text-black" x-text="item.qty + 'x ' + item.name"></span>
+            <span class="font-black whitespace-nowrap text-black" x-text="(item.price * item.qty).toLocaleString() + 'đ'"></span>
+        </div>
+        <div x-show="item.note" class="text-[11px] italic pl-3 text-black">
+            * <span x-text="item.note"></span>
+        </div>
+    </div>
+</template>
             </div>
 
             <div class="space-y-1 text-xs font-bold pt-0.5 text-black">
-                <div class="flex justify-between">
-                    <span>Tiền hàng:</span>
-                    <span class="font-extrabold" x-text="((selectedBillToView?.subTotal || selectedBillToView?.total) || 0).toLocaleString() + 'đ'"></span>
-                </div>
                 <template x-if="selectedBillToView?.discount > 0">
                     <div class="flex justify-between font-extrabold">
                         <span>Chiết khấu / KM:</span>
                         <span x-text="'-' + Number(selectedBillToView.discount).toLocaleString() + 'đ'"></span>
                     </div>
                 </template>
-                <div class="flex justify-between font-black text-base text-black border-t-2 border-dashed border-black pt-1.5">
+                <div class="flex justify-between font-black text-base text-black pt-1">
                     <span>TỔNG CỘNG:</span>
                     <span x-text="((selectedBillToView?.total) || 0).toLocaleString() + 'đ'"></span>
                 </div>
@@ -2222,7 +2238,11 @@
 
             <template x-if="storeSettings.bankAccount">
                 <div class="text-center pt-2 border-t border-dashed border-black flex flex-col items-center">
-                    <img :src="`https://img.vietqr.io/image/${storeSettings.bankCode}-${storeSettings.bankAccount}-compact2.png?amount=${selectedBillToView?.total || 0}&addInfo=${encodeURIComponent('Thanh toan ' + (selectedBillToView?.table || ''))}&accountName=${encodeURIComponent(storeSettings.bankAccountName || '')}`" class="w-36 h-36 border border-black p-1 rounded bg-white">
+                    <img :src="`https://img.vietqr.io/image/${storeSettings.bankCode}-${storeSettings.bankAccount}-qr_only.png?amount=${selectedBillToView?.total || 0}&addInfo=${encodeURIComponent(('Thanh toan ' + (selectedBillToView?.table || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'))}&accountName=${encodeURIComponent(storeSettings.bankAccountName || '')}`" 
+                         style="image-rendering: pixelated;"
+                         class="w-40 h-40 p-1 bg-white">
+                    <p class="text-[11px] font-bold text-black mt-1" x-text="storeSettings.bankCode + ' - ' + storeSettings.bankAccount"></p>
+                    <p class="text-[11px] font-black uppercase text-black" x-text="storeSettings.bankAccountName"></p>
                 </div>
             </template>
             <template x-if="storeSettings.showGiftQr">
@@ -3105,6 +3125,54 @@
         <div class="flex justify-end gap-2 pt-2 border-t">
             <button @click="showPrizeModal = false" class="px-4 py-1.5 bg-slate-100 rounded-lg text-xs font-bold">Hủy</button>
             <button @click="savePrize()" class="px-5 py-1.5 bg-[#0072bc] hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-sm">Lưu Lại</button>
+        </div>
+    </div>
+</div>
+<!-- MODAL GHI CHÚ MÓN -->
+<div x-show="showItemNoteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" style="display: none;">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="px-5 py-3.5 border-b flex justify-between items-center bg-slate-50">
+            <h3 class="font-bold text-slate-800 text-sm">
+                <i class="fa-solid fa-note-sticky text-amber-500 mr-1.5"></i>
+                Ghi chú món: <span class="text-[#0072bc]" x-text="editingItemNoteIndex !== null && currentOrder.items[editingItemNoteIndex] ? currentOrder.items[editingItemNoteIndex].name : ''"></span>
+            </h3>
+            <button @click="showItemNoteModal = false" class="text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-xmark text-base"></i>
+            </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Chọn nhanh yêu cầu</label>
+                <div class="flex flex-wrap gap-2">
+                    <template x-for="tag in quickNoteTags" :key="tag">
+                        <button type="button" @click="toggleQuickNoteTag(tag)"
+                            :class="(itemNoteText || '').toLowerCase().includes(tag.toLowerCase()) ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold border transition">
+                            <span x-text="tag"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Ghi chú chi tiết</label>
+                <input type="text" x-model="itemNoteText" @keyup.enter="saveItemNote()"
+                    placeholder="Ví dụ: Ít đá, để riêng đường, mang về..."
+                    class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none">
+            </div>
+        </div>
+
+        <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+            <button type="button" @click="itemNoteText = ''; saveItemNote()" class="px-3.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl">
+                Xóa ghi chú
+            </button>
+            <button type="button" @click="showItemNoteModal = false" class="px-3.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl">
+                Đóng
+            </button>
+            <button type="button" @click="saveItemNote()" class="px-5 py-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-xl shadow">
+                Lưu ghi chú
+            </button>
         </div>
     </div>
 </div>
