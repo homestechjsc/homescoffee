@@ -182,10 +182,21 @@
                 </template>
 
                 <!-- Từng dòng món đã gọi -->
+                <!-- Từng dòng món đã gọi -->
                 <template x-for="(item, index) in currentOrder.items" :key="index">
                     <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-2">
                         <div class="flex-1 min-w-0">
-                            <h4 class="font-black text-xs text-slate-800 truncate" x-text="item.name"></h4>
+                            <div class="flex items-center gap-1.5">
+                                <h4 class="font-black text-xs text-slate-800 truncate" x-text="item.name"></h4>
+                                <button type="button" @click="openItemNoteModal(index)" title="Ghi chú món"
+                                    class="px-1.5 py-0.5 rounded-lg bg-amber-50 text-amber-600 active:bg-amber-100 border border-amber-200 text-[10px] flex-shrink-0">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                            </div>
+                            <!-- Hiển thị ghi chú nếu có -->
+                            <div x-show="item.note" class="text-[11px] text-amber-700 italic mt-0.5 truncate">
+                                <i class="fa-solid fa-note-sticky mr-1"></i><span x-text="item.note"></span>
+                            </div>
                             <div class="flex items-center gap-2 mt-0.5 text-[11px]">
                                 <span class="text-slate-400" x-text="Number(item.price || 0).toLocaleString() + 'đ'"></span>
                                 <span class="font-black text-[#0072bc]" x-text="'= ' + (item.price * item.qty).toLocaleString() + 'đ'"></span>
@@ -1055,10 +1066,15 @@
                 </div>
 
                 <div class="border-y border-dashed border-slate-300 py-2 space-y-1.5">
-                    <template x-for="item in (selectedBillToView?.items || [])" :key="item.name">
-                        <div class="flex justify-between items-start">
-                            <span class="flex-1 pr-1" x-text="item.qty + 'x ' + item.name"></span>
-                            <span class="font-bold whitespace-nowrap" x-text="((item.price || 0) * (item.qty || 1)).toLocaleString() + 'đ'"></span>
+                    <template x-for="(item, idx) in (selectedBillToView?.items || [])" :key="idx">
+                        <div>
+                            <div class="flex justify-between items-start">
+                                <span class="flex-1 pr-1" x-text="item.qty + 'x ' + item.name"></span>
+                                <span class="font-bold whitespace-nowrap" x-text="((item.price || 0) * (item.qty || 1)).toLocaleString() + 'đ'"></span>
+                            </div>
+                            <div x-show="item.note" class="text-[10px] italic text-slate-600 pl-3">
+                                * <span x-text="item.note"></span>
+                            </div>
                         </div>
                     </template>
                 </div>
@@ -1095,8 +1111,56 @@
             </div>
         </div>
     </div>
+    <!-- MODAL GHI CHÚ MÓN MOBILE -->
+    <div x-show="showItemNoteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" style="display: none;">
+        <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden text-xs">
+            <div class="px-4 py-3 border-b flex justify-between items-center bg-slate-50">
+                <h3 class="font-black text-slate-800 text-xs truncate pr-2">
+                    <i class="fa-solid fa-note-sticky text-amber-500 mr-1"></i>
+                    Ghi chú: <span class="text-[#0072bc]" x-text="editingItemNoteIndex !== null && currentOrder.items[editingItemNoteIndex] ? currentOrder.items[editingItemNoteIndex].name : ''"></span>
+                </h3>
+                <button type="button" @click="showItemNoteModal = false" class="text-slate-400 p-1">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
 
-    <!-- Script Logic Mobile -->
+            <div class="p-4 space-y-3.5">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Chọn nhanh yêu cầu</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="tag in quickNoteTags" :key="tag">
+                            <button type="button" @click="toggleQuickNoteTag(tag)"
+                                :class="(itemNoteText || '').toLowerCase().includes(tag.toLowerCase()) ? 'bg-amber-500 text-white border-amber-500' : 'bg-slate-100 text-slate-700 border-slate-200'"
+                                class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition active:scale-95">
+                                <span x-text="tag"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Ghi chú chi tiết</label>
+                    <input type="text" x-model="itemNoteText" @keyup.enter="saveItemNote()"
+                        placeholder="Ví dụ: Ít đá, nhiều sữa, mang về..."
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-amber-500">
+                </div>
+            </div>
+
+            <div class="px-4 py-3 bg-slate-50 border-t flex justify-end gap-2">
+                <button type="button" @click="itemNoteText = ''; saveItemNote()" class="px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 rounded-xl">
+                    Xóa
+                </button>
+                <button type="button" @click="showItemNoteModal = false" class="px-3 py-2 text-xs font-bold text-slate-600 bg-slate-200 rounded-xl">
+                    Đóng
+                </button>
+                <button type="button" @click="saveItemNote()" class="px-4 py-2 text-xs font-black bg-amber-500 text-white rounded-xl shadow">
+                    Lưu Ghi Chú
+                </button>
+            </div>
+        </div>
+    </div>
+
+     <!-- Script Logic Mobile -->
     <script src="mobile.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
