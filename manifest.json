@@ -2,7 +2,7 @@
   "name": "HomesCoffee Order",
   "short_name": "Order POS",
   "description": "Ứng dụng gọi món phục vụ bàn HomesCoffee",
-  "start_url": "oder.html",
+  "start_url": "mobileapp.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0072bc",
