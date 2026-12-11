@@ -233,6 +233,44 @@ function cafeApp() {
         selectedBillToView: null,
         showBillDetailModal: false,
 
+        // ================= GHI CHÚ MÓN =================
+        showItemNoteModal: false,
+        editingItemNoteIndex: null,
+        itemNoteText: '',
+        quickNoteTags: ['Ít đá', 'Không đá', 'Ít ngọt', 'Nhiều sữa', 'Đá riêng', 'Mang về', 'Nóng'],
+
+        openItemNoteModal(index) {
+            this.editingItemNoteIndex = index;
+            const item = this.currentOrder.items[index];
+            this.itemNoteText = item && item.note ? item.note : '';
+            this.showItemNoteModal = true;
+        },
+
+        toggleQuickNoteTag(tag) {
+            let parts = (this.itemNoteText || '')
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+            const idx = parts.findIndex(p => p.toLowerCase() === tag.toLowerCase());
+            if (idx > -1) {
+                parts.splice(idx, 1);
+            } else {
+                parts.push(tag);
+            }
+            this.itemNoteText = parts.join(', ');
+        },
+
+        saveItemNote() {
+            if (this.editingItemNoteIndex === null || !this.currentOrder.items[this.editingItemNoteIndex]) return;
+            this.currentOrder.items[this.editingItemNoteIndex].note = (this.itemNoteText || '').trim();
+            if (this.selectedTable) {
+                this.tableOrders[this.selectedTable.id] = [...this.currentOrder.items];
+                db.ref('tableOrders/' + this.selectedTable.id).set(this.currentOrder.items);
+            }
+            this.showItemNoteModal = false;
+            this.editingItemNoteIndex = null;
+        },
+
         // ================= SỔ QUỸ THU CHI =================
         cashFlowList: [],
         showCashFlowModal: false,
