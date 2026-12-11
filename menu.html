@@ -47,97 +47,116 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col" x-data="digitalMenuApp()" x-init="init()">
 
-    <!-- ================= 1. HEADER THƯƠNG HIỆU NEXA & CHUYỂN ĐỔI NGÔN NGỮ ================= -->
-    <header class="nexa-dark-header text-white border-b-2 border-[#00a8e8]/60 shadow-2xl relative overflow-hidden">
+    <!-- ================= 1. HEADER THƯƠNG HIỆU NEXA (TỐI ƯU MOBILE & DESKTOP) ================= -->
+    <header class="nexa-dark-header text-white border-b border-[#00a8e8]/40 shadow-2xl relative overflow-hidden">
+        <!-- Viền ánh sáng trên cùng -->
         <div class="h-1 bg-gradient-to-r from-[#00a8e8] via-white to-[#f7941d]"></div>
 
-        <div class="max-w-7xl mx-auto px-4 py-4 sm:py-5 flex flex-col md:flex-row items-center justify-between gap-4">
-            <!-- Logo, Thông tin Wifi & Nút QR Thanh Toán -->
-            <div class="flex items-center justify-between w-full md:w-auto gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="p-1 rounded-2xl bg-[#07090e] border border-slate-700/80 shadow-[0_0_20px_rgba(0,168,232,0.3)] flex-shrink-0">
-                        <img src="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg" alt="NEXA Logo" class="h-14 sm:h-16 w-auto rounded-xl object-contain">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-5 pt-3.5 pb-3 space-y-3">
+            
+            <!-- HÀNG 1: LOGO + TÊN QUÁN + CHUYỂN NGÔN NGỮ (GỌN 1 HÀNG DUY NHẤT) -->
+            <div class="flex items-center justify-between gap-2.5">
+                <!-- Logo & Thương hiệu -->
+                <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                    <div class="p-0.5 sm:p-1 rounded-2xl bg-[#07090e] border border-slate-700/80 shadow-[0_0_18px_rgba(0,168,232,0.28)] flex-shrink-0">
+                        <img src="https://homestechjsc.vn/wp-content/uploads/2026/11/logonexa.jpg" alt="NEXA Logo" class="h-11 w-11 sm:h-14 sm:w-14 rounded-xl object-contain">
                     </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h1 class="text-xl sm:text-2xl font-black tracking-wider text-white uppercase" x-text="storeSettings.storeName || 'NEXA'"></h1>
-                            <span class="px-2 py-0.5 rounded-full bg-[#00a8e8]/20 border border-[#00a8e8]/40 text-[#00a8e8] text-[10px] font-extrabold uppercase tracking-wider">MENU</span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-base sm:text-2xl font-black tracking-wide text-white uppercase truncate" x-text="storeSettings.storeName || 'NEXA COFFEE'"></h1>
+                            <span class="px-1.5 py-0.5 rounded-md bg-[#00a8e8]/20 border border-[#00a8e8]/40 text-[#00a8e8] text-[9px] sm:text-[10px] font-black uppercase tracking-wider flex-shrink-0">MENU</span>
                         </div>
-                        <p class="text-[11px] font-bold tracking-[0.18em] text-slate-300 uppercase mt-0.5">
-                            <span class="text-[#f7941d]">COFFEE</span> | <span class="text-[#00a8e8]">GAME</span> | <span class="text-white">TECH</span>
-                        </p>
-                        <p class="text-[11px] text-slate-400 mt-1 flex items-center flex-wrap gap-2">
-                            <span><i class="fa-solid fa-wifi text-[#00a8e8] mr-1"></i>Wifi: <strong class="text-white" x-text="storeSettings.wifiPass || 'nexacoffee'"></strong></span>
-                            <template x-if="storeSettings.bankAccount">
-                                <button type="button" @click="openPaymentQrModal()"
-                                        class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 font-extrabold text-[10px] flex items-center gap-1 transition active:scale-95">
-                                    <i class="fa-solid fa-qrcode"></i>
-                                    <span x-text="t('payQrBtn')"></span>
-                                </button>
-                            </template>
+                        <p class="text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em] text-slate-300 uppercase mt-0.5 truncate">
+                            <span class="text-[#f7941d]">COFFEE</span> <span class="text-slate-500">|</span> <span class="text-[#00a8e8]">GAME</span> <span class="text-slate-500">|</span> <span class="text-white">TECH</span>
                         </p>
                     </div>
                 </div>
 
-                <!-- Nút chuyển đổi ngôn ngữ trên Mobile -->
-                <div class="flex md:hidden bg-slate-900 p-1 rounded-full border border-slate-700 text-[11px] font-black flex-shrink-0">
-                    <button type="button" @click="setLang('vi')" 
-                            :class="lang === 'vi' ? 'bg-[#00a8e8] text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
-                            class="px-2.5 py-1 rounded-full transition flex items-center gap-1">
-                        <span>🇻🇳</span> VI
-                    </button>
-                    <button type="button" @click="setLang('en')" 
-                            :class="lang === 'en' ? 'bg-[#f7941d] text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
-                            class="px-2.5 py-1 rounded-full transition flex items-center gap-1">
-                        <span>🇬🇧</span> EN
-                    </button>
+                <!-- Cụm bên phải: Slogan (Desktop) + Nút chuyển ngôn ngữ VI / EN -->
+                <div class="flex items-center gap-3 flex-shrink-0">
+                    <p class="font-script text-2xl text-white/90 drop-shadow-[0_2px_10px_rgba(0,168,232,0.5)] hidden lg:block">
+                        Good Coffee, Good Mood
+                    </p>
+
+                    <div class="bg-slate-900/95 p-1 rounded-full border border-slate-700/90 flex items-center text-[11px] sm:text-xs font-black shadow-inner">
+                        <button type="button" @click="setLang('vi')" 
+                                :class="lang === 'vi' ? 'bg-[#00a8e8] text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'" 
+                                class="px-2.5 sm:px-3 py-1 rounded-full transition flex items-center gap-1">
+                            <i class="fa-solid fa-globe text-[10px]" x-show="lang === 'vi'"></i>
+                            <span>VI</span>
+                        </button>
+                        <button type="button" @click="setLang('en')" 
+                                :class="lang === 'en' ? 'bg-[#f7941d] text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'" 
+                                class="px-2.5 sm:px-3 py-1 rounded-full transition flex items-center gap-1">
+                            <i class="fa-solid fa-globe text-[10px]" x-show="lang === 'en'"></i>
+                            <span>EN</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Slogan, Tìm kiếm & Chuyển ngôn ngữ Desktop -->
-            <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
-                <p class="font-script text-2xl sm:text-3xl text-white/95 drop-shadow-[0_2px_10px_rgba(0,168,232,0.5)] hidden xl:block mr-2">
-                    Good Coffee, Good Mood
-                </p>
+            <!-- HÀNG 2: THANH TIỆN ÍCH NHANH (WIFI + CHUYỂN KHOẢN QR) & TÌM KIẾM -->
+            <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
+                
+                <!-- Khối Wifi & Nút Chuyển Khoản QR ngang hàng -->
+                <div class="flex items-center gap-2">
+                    <!-- Thẻ Wifi (Bấm để sao chép mật khẩu) -->
+                    <button type="button" @click="copyWifiPass()"
+                            class="flex-1 md:flex-initial bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between md:justify-start gap-2 text-left transition active:scale-[0.98] min-w-0">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-6 h-6 rounded-lg bg-[#00a8e8]/15 text-[#00a8e8] flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-wifi text-xs"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="block text-[9px] uppercase tracking-wider text-slate-400 font-bold leading-none">Wifi Free</span>
+                                <span class="block text-[11px] font-extrabold text-white truncate mt-0.5" x-text="storeSettings.wifiPass || 'nexacoffee'"></span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/5 text-cyan-300 flex-shrink-0">
+                            <i class="fa-regular" :class="copiedWifi ? 'fa-circle-check text-emerald-400' : 'fa-copy'"></i>
+                        </span>
+                    </button>
 
-                <!-- Ô tìm kiếm -->
-                <div class="relative w-full sm:w-64">
+                    <!-- Nút Chuyển khoản QR nổi bật -->
+                    <template x-if="storeSettings.bankAccount">
+                        <button type="button" @click="openPaymentQrModal()"
+                                class="bg-gradient-to-r from-emerald-500/20 to-teal-500/20 hover:from-emerald-500/30 hover:to-teal-500/30 border border-emerald-400/50 text-emerald-300 rounded-xl px-3.5 py-2 flex items-center gap-2 transition active:scale-[0.98] flex-shrink-0 shadow-sm">
+                            <div class="w-6 h-6 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-qrcode text-xs"></i>
+                            </div>
+                            <div class="text-left">
+                                <span class="block text-[9px] uppercase tracking-wider text-emerald-200/80 font-bold leading-none">VietQR</span>
+                                <span class="block text-[11px] font-black text-white mt-0.5" x-text="t('payQrBtn')"></span>
+                            </div>
+                        </button>
+                    </template>
+                </div>
+
+                <!-- Thanh tìm kiếm món -->
+                <div class="relative flex-1 md:max-w-xs lg:max-w-sm">
                     <input type="text" x-model="searchQuery" :placeholder="t('searchPlaceholder')" 
-                           class="w-full pl-9 pr-8 py-2 bg-slate-900/90 border border-slate-700 focus:border-[#00a8e8] rounded-full text-xs text-white placeholder-slate-400 focus:outline-none transition">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
+                           class="w-full pl-9 pr-8 py-2 bg-slate-900/90 border border-slate-700/90 focus:border-[#00a8e8] rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none transition">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
                     <button x-show="searchQuery" @click="searchQuery = ''" class="absolute right-3 top-2 text-slate-400 hover:text-white text-xs">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
 
-                <!-- Nút chuyển đổi ngôn ngữ trên Desktop / Tablet -->
-                <div class="hidden md:flex bg-slate-900 p-1 rounded-full border border-slate-700 text-xs font-black flex-shrink-0 shadow-inner">
-                    <button type="button" @click="setLang('vi')" 
-                            :class="lang === 'vi' ? 'bg-[#00a8e8] text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
-                            class="px-3 py-1 rounded-full transition flex items-center gap-1.5">
-                        <span>🇻🇳</span> VI
-                    </button>
-                    <button type="button" @click="setLang('en')" 
-                            :class="lang === 'en' ? 'bg-[#f7941d] text-slate-950 shadow' : 'text-slate-400 hover:text-white'" 
-                            class="px-3 py-1 rounded-full transition flex items-center gap-1.5">
-                        <span>🇬🇧</span> EN
-                    </button>
-                </div>
             </div>
         </div>
 
-        <!-- Thanh lọc nhanh danh mục -->
-        <div class="bg-[#050d1a]/90 border-t border-slate-800/80 px-3 py-2">
-            <div class="max-w-7xl mx-auto flex gap-1.5 overflow-x-auto hide-scrollbar">
+        <!-- HÀNG 3: THANH LỌC DANH MỤC TRƯỢT NGANG MƯỢT MÀ -->
+        <div class="bg-[#040a14]/95 border-t border-slate-800/90 px-3.5 py-2.5">
+            <div class="max-w-7xl mx-auto flex gap-2 overflow-x-auto hide-scrollbar">
                 <button @click="selectedCategory = 'Tất cả'" 
-                        :class="selectedCategory === 'Tất cả' ? 'bg-gradient-to-r from-[#00a8e8] to-blue-600 text-slate-950 font-black' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-600'"
-                        class="px-3.5 py-1 rounded-full text-xs whitespace-nowrap transition">
+                        :class="selectedCategory === 'Tất cả' ? 'bg-gradient-to-r from-[#00a8e8] to-blue-600 text-slate-950 font-black shadow-md shadow-cyan-500/20' : 'bg-slate-900/90 text-slate-300 border border-slate-800 hover:border-slate-600'"
+                        class="px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition flex-shrink-0">
                     <span x-text="t('allItems')"></span> (<span x-text="menuItems.length"></span>)
                 </button>
                 <template x-for="cat in orderedCategories" :key="cat">
                     <button @click="selectedCategory = cat" 
-                            :class="selectedCategory === cat ? 'bg-[#f7941d] text-slate-950 font-black' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-600'"
-                            class="px-3.5 py-1 rounded-full text-xs whitespace-nowrap uppercase transition" 
+                            :class="selectedCategory === cat ? 'bg-[#f7941d] text-slate-950 font-black shadow-md shadow-amber-500/20' : 'bg-slate-900/90 text-slate-300 border border-slate-800 hover:border-slate-600'"
+                            class="px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap uppercase transition flex-shrink-0" 
                             x-text="translateCategory(cat)"></button>
                 </template>
             </div>
@@ -410,11 +429,12 @@
                     bankAccountName: 'HOMES COFFEE'
                 },
 
-                // Trạng thái QR Thanh toán
+                // Trạng thái QR Thanh toán & Wifi
                 showQrModal: false,
                 qrAmount: '',
                 qrNote: new URLSearchParams(window.location.search).get('table') || '',
                 copiedStk: false,
+                copiedWifi: false,
 
                 // Từ điển giao diện tĩnh VI - EN
                 uiDictionary: {
@@ -427,7 +447,7 @@
                         bannerLine1: 'Thức uống ngon',
                         bannerLine2: 'Trải nghiệm đỉnh cao',
                         footerSyncNote: 'Giá trên menu tự động cập nhật trực tiếp từ hệ thống NEXA POS',
-                        payQrBtn: 'Chuyển khoản QR',
+                        payQrBtn: 'Chuyển khoản',
                         qrModalTitle: 'Quét Mã Thanh Toán',
                         qrAmountLabel: 'Số tiền (Tùy chọn)',
                         qrTableLabel: 'Bàn / Nội dung CK',
@@ -446,7 +466,7 @@
                         bannerLine1: 'Great Drinks',
                         bannerLine2: 'Ultimate Experience',
                         footerSyncNote: 'Menu prices are synced in real-time from NEXA POS',
-                        payQrBtn: 'QR Payment',
+                        payQrBtn: 'QR Pay',
                         qrModalTitle: 'Scan to Pay (VietQR)',
                         qrAmountLabel: 'Amount (Optional)',
                         qrTableLabel: 'Table / Note',
@@ -458,7 +478,7 @@
                     }
                 },
 
-                // Từ điển tên danh mục VI -> EN (Chuẩn hóa lowercase & không phân biệt cách viết)
+                // Từ điển tên danh mục VI -> EN
                 categoryDictionary: {
                     'cà phê': 'COFFEE',
                     'café': 'COFFEE',
@@ -479,9 +499,8 @@
                     'khác': 'OTHERS & GAMES'
                 },
 
-                // Từ điển tên món chi tiết VI -> EN (Đã chuẩn hóa dấu cách & viết hoa/thường)
+                // Từ điển tên món chi tiết VI -> EN
                 itemDictionary: {
-                    // Cà phê / Café
                     'cà phê đen': 'Vietnamese Black Coffee',
                     'café đen': 'Vietnamese Black Coffee',
                     'cà phê đen nóng/đá': 'Hot/Iced Black Coffee',
@@ -502,8 +521,6 @@
                     'café muối': 'Salted Cream Coffee',
                     'cà phê sữa kem muối': 'Salted Cream Milk Coffee',
                     'café sữa kem muối': 'Salted Cream Milk Coffee',
-
-                    // Cacao & Milo
                     'cacao latte': 'Cacao Latte',
                     'milo dầm': 'Crushed Ice Milo',
                     'cacao sữa nóng/đá': 'Hot/Iced Milk Cacao',
@@ -511,21 +528,15 @@
                     'cacao latte kem dẻo': 'Chewy Cream Cacao Latte',
                     'cacao kem muối': 'Salted Cream Cacao',
                     'cacao cốt dừa': 'Coconut Milk Cacao',
-
-                    // Trà
                     'trà đào': 'Peach Tea',
                     'trà chanh': 'Lemon Tea',
                     'trà đào cam sả': 'Peach Lemongrass Orange Tea',
                     'trà vải': 'Lychee Tea',
                     'trà trái cây': 'Tropical Fruit Tea',
-
-                    // Matcha
                     'matcha latte': 'Matcha Latte',
                     'matcha sữa dừa': 'Coconut Milk Matcha',
                     'matcha kem muối': 'Salted Cream Matcha',
                     'matcha latte kem muối': 'Salted Cream Matcha Latte',
-
-                    // Yogurt / Yaourt
                     'yogurt truyền thống': 'Classic Yogurt',
                     'yaourt truyền thống': 'Classic Yogurt',
                     'yogurt dâu': 'Strawberry Yogurt',
@@ -535,15 +546,11 @@
                     'yacurt hũ': 'Yakult Yogurt Cup',
                     'yaourt hũ': 'Yakult Yogurt Cup',
                     'bánh flan truyền thống': 'Classic Caramel Flan',
-
-                    // Soda
                     'soda chanh dây': 'Passion Fruit Soda',
                     'soda vải': 'Lychee Soda',
                     'soda việt quất': 'Blueberry Soda',
                     'soda dâu': 'Strawberry Soda',
                     'soda đào': 'Peach Soda',
-
-                    // Nước ép
                     'ép cam': 'Fresh Orange Juice',
                     'nước ép cam': 'Fresh Orange Juice',
                     'ép thơm': 'Fresh Pineapple Juice',
@@ -554,16 +561,12 @@
                     'nước ép dưa hấu': 'Fresh Watermelon Juice',
                     'ép ổi': 'Fresh Guava Juice',
                     'nước ép ổi': 'Fresh Guava Juice',
-
-                    // Nước ngọt
                     'coca': 'Coca-Cola',
                     'coca-cola': 'Coca-Cola',
                     'sting dâu': 'Sting Strawberry Energy Drink',
                     'trà xanh không độ': 'Zero Degree Green Tea',
                     'bò húc': 'Red Bull Energy Drink',
                     'nước suối': 'Mineral Water',
-
-                    // Ăn vặt
                     'bánh tráng trộn (tỏi hành phi)': 'Mixed Rice Paper (Garlic & Fried Shallot)',
                     'bánh tráng trộn (tỏi hành)': 'Mixed Rice Paper (Garlic & Fried Shallot)',
                     'bánh tráng trộn (bò chua cay)': 'Mixed Rice Paper (Spicy Sour Beef)',
@@ -574,8 +577,6 @@
                     'bánh tráng trộn (bò sả ớt)': 'Mixed Rice Paper (Lemongrass Chili Beef)',
                     'bánh tráng trộn': 'Vietnamese Mixed Rice Paper',
                     'tóp mỡ': 'Crispy Pork Cracklings',
-
-                    // Khác & Thuốc lá
                     'bài': 'Playing Cards Deck',
                     'chanh nóng/đá': 'Hot/Iced Fresh Lemonade',
                     'chanh nóng / đá': 'Hot/Iced Fresh Lemonade',
@@ -603,6 +604,16 @@
                 setLang(newLang) {
                     this.lang = newLang;
                     localStorage.setItem('nexa_menu_lang', newLang);
+                },
+
+                copyWifiPass() {
+                    const raw = String(this.storeSettings.wifiPass || 'nexacoffee');
+                    const match = raw.match(/pass[:\s]*([^\s-]+)/i);
+                    const toCopy = match ? match[1] : raw;
+                    navigator.clipboard.writeText(toCopy).then(() => {
+                        this.copiedWifi = true;
+                        setTimeout(() => { this.copiedWifi = false; }, 2000);
+                    });
                 },
 
                 openPaymentQrModal() {
@@ -639,7 +650,6 @@
                     return (this.uiDictionary[this.lang] && this.uiDictionary[this.lang][key]) || this.uiDictionary['vi'][key] || key;
                 },
 
-                // Chuẩn hóa chuỗi (xóa khoảng trắng thừa quanh dấu ngoặc và dấu gạch chéo)
                 normalizeKey(str) {
                     return (str || '')
                         .toLowerCase()
@@ -663,12 +673,10 @@
                     const rawName = (item.name || '').trim();
                     const key = this.normalizeKey(rawName);
 
-                    // 1. Khớp chính xác trong từ điển
                     if (this.itemDictionary[key]) {
                         return this.itemDictionary[key];
                     }
 
-                    // 2. Dịch thông minh theo cụm từ nếu là món biến thể (VD: Bánh tráng trộn (...), Mì gói...)
                     let translated = rawName;
                     if (/^bánh tráng trộn/i.test(translated)) {
                         translated = translated
