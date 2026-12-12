@@ -12,6 +12,8 @@
     <!-- Firebase SDK (v8) -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <!-- QRCodeJS (Tạo ảnh VietQR PNG trực tiếp trên máy không bị chặn CORS) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <!-- FontAwesome Icons -->
@@ -806,7 +808,7 @@
                 <!-- Ảnh VietQR chuẩn nét (qr_only) -->
                 <div class="bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl p-4 flex flex-col items-center text-center">
                     <div class="bg-white p-2.5 rounded-2xl shadow-md border border-slate-100">
-                        <img :src="customerVietQrUrl" alt="VietQR Payment"
+                        <img x-ref="vietQrImg" :src="customerVietQrUrl" alt="VietQR Payment"
                              style="image-rendering: pixelated;"
                              class="w-48 h-48 object-contain">
                     </div>
@@ -824,14 +826,22 @@
                     </div>
                 </div>
 
+                <!-- Khung hiển thị ảnh QR trực tiếp nếu trình duyệt trong app (Zalo/FB) chặn tự động tải file -->
+                <template x-if="savedQrDataUrl">
+                    <div class="bg-emerald-50 border border-emerald-300 rounded-2xl p-3 text-center space-y-2">
+                        <p class="text-[11px] font-bold text-emerald-800" x-text="t('longPressSaveHint')"></p>
+                        <img :src="savedQrDataUrl" alt="VietQR Save" class="w-44 h-44 mx-auto rounded-xl border border-emerald-200 bg-white p-1.5 shadow-xs">
+                    </div>
+                </template>
+
                 <!-- Nút tải ảnh QR & Đóng -->
                 <div class="flex gap-2 pt-1">
-                    <a :href="customerVietQrUrl" download="VietQR-NEXA.png" target="_blank"
-                       class="flex-1 py-2.5 bg-[#0072bc] hover:bg-blue-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow transition">
-                        <i class="fa-solid fa-download"></i>
+                    <button type="button" @click="downloadQrImage()" :disabled="isDownloadingQr"
+                            class="flex-1 py-2.5 bg-[#0072bc] hover:bg-blue-700 disabled:opacity-60 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow transition active:scale-95">
+                        <i class="fa-solid" :class="isDownloadingQr ? 'fa-spinner fa-spin' : 'fa-download'"></i>
                         <span x-text="t('saveQrBtn')"></span>
-                    </a>
-                    <button type="button" @click="showQrModal = false"
+                    </button>
+                    <button type="button" @click="showQrModal = false; savedQrDataUrl = ''"
                             class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
                         <span x-text="t('closeBtn')"></span>
                     </button>
@@ -904,6 +914,8 @@
 
                 // Trạng thái QR Thanh toán & Wifi
                 showQrModal: false,
+                isDownloadingQr: false,
+                savedQrDataUrl: '',
                 qrAmount: '',
                 qrNote: new URLSearchParams(window.location.search).get('table') || '',
                 copiedStk: false,
@@ -933,7 +945,8 @@
                         qrTablePlaceholder: 'VD: Ban 02...',
                         copyBtn: 'Sao chép STK',
                         copiedBtn: 'Đã chép!',
-                        saveQrBtn: 'Mở / Lưu Ảnh QR',
+                        saveQrBtn: 'Lưu Ảnh QR',
+                        longPressSaveHint: 'Đã tạo ảnh QR! Nếu máy chưa tự tải, hãy nhấn giữ vào ảnh dưới đây → chọn "Lưu ảnh":',
                         closeBtn: 'Đóng',
                         chatFloatBtn: 'Gợi ý món vui',
                         chatSubtitle: 'Chuyên gia đọc vị tâm trạng & chọn món',
@@ -993,7 +1006,8 @@
                         qrTablePlaceholder: 'e.g. Table 02...',
                         copyBtn: 'Copy No.',
                         copiedBtn: 'Copied!',
-                        saveQrBtn: 'Open / Save QR',
+                        saveQrBtn: 'Save QR Image',
+                        longPressSaveHint: 'QR ready! If it did not auto-download, press & hold the image below → "Save Image":',
                         closeBtn: 'Close',
                         chatFloatBtn: 'Drink Advisor',
                         chatSubtitle: 'Mood reader & fun drink recommender',
@@ -1371,6 +1385,7 @@
 
                 openPaymentQrModal() {
                     this.copiedStk = false;
+                    this.savedQrDataUrl = '';
                     this.showQrModal = true;
                 },
 
@@ -1380,6 +1395,167 @@
                         this.copiedStk = true;
                         setTimeout(() => { this.copiedStk = false; }, 2000);
                     });
+                },
+
+                buildVietQrEmvString() {
+                    const bankMap = {
+                        'MB': '970422', 'MBBANK': '970422',
+                        'VCB': '970436', 'VIETCOMBANK': '970436',
+                        'TCB': '970407', 'TECHCOMBANK': '970407',
+                        'ACB': '970416',
+                        'VPB': '970432', 'VPBANK': '970432',
+                        'TPB': '970423', 'TPBANK': '970423',
+                        'BIDV': '970418',
+                        'ICB': '970415', 'VIETINBANK': '970415',
+                        'AGRI': '970405', 'AGRIBANK': '970405', 'VBA': '970405',
+                        'STB': '970403', 'SACOMBANK': '970403',
+                        'VIB': '970441',
+                        'HDB': '970437', 'HDBANK': '970437',
+                        'SHB': '970443',
+                        'MSB': '970426',
+                        'OCB': '970448',
+                        'SEAB': '970440', 'SEABANK': '970440',
+                        'EXB': '970431', 'EXIMBANK': '970431',
+                        'LPB': '970449', 'LPBANK': '970449', 'LIENVIETPOSTBANK': '970449',
+                        'SCB': '970429',
+                        'CAKE': '546034',
+                        'UBANK': '546035',
+                        'TIMO': '963388'
+                    };
+                    const rawBank = (this.storeSettings.bankCode || 'MB').trim().toUpperCase();
+                    const bin = /^\d{6}$/.test(rawBank) ? rawBank : (bankMap[rawBank] || '970422');
+                    const acc = (this.storeSettings.bankAccount || '').trim();
+                    const amt = Number(this.qrAmount) > 0 ? String(Math.round(Number(this.qrAmount))) : '';
+                    const rawNote = this.qrNote ? `Thanh toan ${this.qrNote}` : 'Thanh toan NEXA Coffee';
+                    const cleanNote = rawNote
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '')
+                        .replace(/đ/g, 'd')
+                        .replace(/Đ/g, 'D')
+                        .replace(/[^a-zA-Z0-9\s\-_]/g, '')
+                        .trim()
+                        .slice(0, 50);
+
+                    const tlv = (id, val) => id + String(val.length).padStart(2, '0') + val;
+                    const bankInfo = tlv('00', bin) + tlv('01', acc);
+                    const merchantAcc = tlv('00', 'A000000727') + tlv('01', bankInfo) + tlv('02', 'QRIBFTTA');
+
+                    let payload = '';
+                    payload += tlv('00', '01');
+                    payload += tlv('01', amt ? '12' : '11');
+                    payload += tlv('38', merchantAcc);
+                    payload += tlv('53', '704');
+                    if (amt) payload += tlv('54', amt);
+                    payload += tlv('58', 'VN');
+                    if (cleanNote) payload += tlv('62', tlv('08', cleanNote));
+                    payload += '6304';
+
+                    let crc = 0xFFFF;
+                    for (let i = 0; i < payload.length; i++) {
+                        crc ^= payload.charCodeAt(i) << 8;
+                        for (let j = 0; j < 8; j++) {
+                            crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+                            crc &= 0xFFFF;
+                        }
+                    }
+                    return payload + crc.toString(16).toUpperCase().padStart(4, '0');
+                },
+
+                renderLocalQrCanvas() {
+                    return new Promise((resolve, reject) => {
+                        if (typeof QRCode === 'undefined') return reject(new Error('QRCode lib missing'));
+                        const holder = document.createElement('div');
+                        holder.style.position = 'fixed';
+                        holder.style.left = '-9999px';
+                        document.body.appendChild(holder);
+
+                        const emv = this.buildVietQrEmvString();
+                        new QRCode(holder, {
+                            text: emv,
+                            width: 480,
+                            height: 480,
+                            colorDark: '#000000',
+                            colorLight: '#ffffff',
+                            correctLevel: QRCode.CorrectLevel.M
+                        });
+
+                        setTimeout(() => {
+                            try {
+                                const srcCanvas = holder.querySelector('canvas');
+                                const outCanvas = document.createElement('canvas');
+                                const pad = 36;
+                                outCanvas.width = 480 + pad * 2;
+                                outCanvas.height = 480 + pad * 2;
+                                const ctx = outCanvas.getContext('2d');
+                                ctx.fillStyle = '#ffffff';
+                                ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+                                if (srcCanvas) {
+                                    ctx.drawImage(srcCanvas, pad, pad, 480, 480);
+                                }
+                                document.body.removeChild(holder);
+                                resolve(outCanvas);
+                            } catch (e) {
+                                document.body.removeChild(holder);
+                                reject(e);
+                            }
+                        }, 80);
+                    });
+                },
+
+                async getQrPngDataAndBlob() {
+                    // Tạo mã VietQR chuẩn EMVCo trực tiếp trên Canvas nội bộ -> 100% không bị lỗi CORS hay tainted canvas
+                    const canvas = await this.renderLocalQrCanvas();
+                    const dataUrl = canvas.toDataURL('image/png');
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                    return { dataUrl, blob };
+                },
+
+                async downloadQrImage() {
+                    if (!this.storeSettings.bankAccount || this.isDownloadingQr) return;
+                    this.isDownloadingQr = true;
+                    const filename = 'VietQR-NEXA.png';
+
+                    try {
+                        const { dataUrl, blob } = await this.getQrPngDataAndBlob();
+                        // Hiển thị sẵn ảnh DataURL nội bộ để các trình duyệt trong app (Zalo/Messenger) luôn nhấn giữ lưu được ngay
+                        this.savedQrDataUrl = dataUrl;
+
+                        // 1. Trên điện thoại (iOS Safari / Android Chrome): mở Share Sheet gốc để chọn "Lưu hình ảnh" vào Album
+                        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+                        if (isMobile && navigator.share && blob) {
+                            try {
+                                const file = new File([blob], filename, { type: 'image/png' });
+                                if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                                    await navigator.share({
+                                        files: [file],
+                                        title: 'VietQR NEXA Coffee'
+                                    });
+                                    return;
+                                }
+                            } catch (shareErr) {
+                                if (shareErr && shareErr.name === 'AbortError') return;
+                            }
+                        }
+
+                        // 2. Tải trực tiếp file PNG qua Blob URL (Desktop & Android Chrome)
+                        if (blob) {
+                            const blobUrl = URL.createObjectURL(blob);
+                            const link = document.createElement('a');
+                            link.href = blobUrl;
+                            link.download = filename;
+                            link.style.display = 'none';
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                            setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+                        }
+                    } catch (err) {
+                        alert(this.lang === 'en'
+                            ? 'Please press and hold the QR image above and choose "Save Image".'
+                            : 'Bạn vui lòng nhấn giữ trực tiếp vào ảnh mã QR phía trên và chọn "Lưu hình ảnh" nhé!');
+                    } finally {
+                        this.isDownloadingQr = false;
+                    }
                 },
 
                 get customerVietQrUrl() {
