@@ -190,7 +190,7 @@
                 <button @click="selectedCategory = 'Tất cả'" 
                         :class="selectedCategory === 'Tất cả' ? 'bg-gradient-to-r from-[#00a8e8] to-blue-600 text-slate-950 font-black shadow-md shadow-cyan-500/20' : 'bg-slate-900/90 text-slate-300 border border-slate-800 hover:border-slate-600'"
                         class="px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition flex-shrink-0">
-                    <span x-text="t('allItems')"></span> (<span x-text="menuItems.length"></span>)
+                    <span x-text="t('allItems')"></span> (<span x-text="visibleMenuItems.length"></span>)
                 </button>
                 <template x-for="cat in orderedCategories" :key="cat">
                     <button @click="selectedCategory = cat" 
@@ -1092,8 +1092,7 @@
                     'đồ ăn vặt': 'SNACKS',
                     'ăn vặt': 'SNACKS',
                     'đồ ăn': 'FOOD & SNACKS',
-                    'thuốc lá': 'CIGARETTES',
-                    'khác': 'OTHERS & GAMES'
+                    'thuốc lá': 'CIGARETTES'
                 },
 
                 itemDictionary: {
@@ -1173,7 +1172,6 @@
                     'bánh tráng trộn (bò sả ớt)': 'Mixed Rice Paper (Lemongrass Chili Beef)',
                     'bánh tráng trộn': 'Vietnamese Mixed Rice Paper',
                     'tóp mỡ': 'Crispy Pork Cracklings',
-                    'bài': 'Playing Cards Deck',
                     'chanh nóng/đá': 'Hot/Iced Fresh Lemonade',
                     'chanh nóng / đá': 'Hot/Iced Fresh Lemonade',
                     'mì gói 1 trứng': 'Instant Noodles with 1 Egg',
@@ -1193,9 +1191,17 @@
                     'NƯỚC ÉP',
                     'NƯỚC NGỌT',
                     'ĐỒ ĂN VẶT', 'ĂN VẶT', 'ĐỒ ĂN',
-                    'THUỐC LÁ',
-                    'KHÁC'
+                    'THUỐC LÁ'
                 ],
+
+                isExcludedOtherCategory(catName) {
+                    const normalized = (catName || '').trim().toLowerCase();
+                    return normalized === 'khác' || normalized === 'món khác' || normalized === 'other' || normalized === 'others';
+                },
+
+                get visibleMenuItems() {
+                    return (this.menuItems || []).filter(m => !this.isExcludedOtherCategory(m.category));
+                },
 
                 setLang(newLang) {
                     this.lang = newLang;
@@ -1676,7 +1682,7 @@
                     if (/(đói|ăn|mì|bánh tráng|vặt|nhai|hungry|food|snack|noodle)/.test(q)) {
                         return this.generateBotReplyByIntent('hungry');
                     }
-                    const directMatches = this.menuItems.filter(m =>
+                    const directMatches = this.visibleMenuItems.filter(m =>
                         (m.name || '').toLowerCase().includes(q) ||
                         this.translateItemName(m).toLowerCase().includes(q)
                     );
@@ -1692,7 +1698,7 @@
                 },
 
                 generateBotReplyByIntent(intent) {
-                    const all = (this.menuItems || []).filter(m => !(m.category || '').toLowerCase().includes('thuốc'));
+                    const all = this.visibleMenuItems.filter(m => !(m.category || '').toLowerCase().includes('thuốc'));
                     if (all.length === 0) return;
 
                     let filtered = [];
@@ -1841,7 +1847,7 @@
                     db.ref('categories').on('value', snap => {
                         const d = snap.val();
                         if (d && Array.isArray(d)) {
-                            this.categoriesFromDb = d.filter(c => c !== 'Tất cả');
+                            this.categoriesFromDb = d.filter(c => c !== 'Tất cả' && !this.isExcludedOtherCategory(c));
                         }
                     });
 
@@ -1862,9 +1868,9 @@
                 },
 
                 get filteredMenuItems() {
-                    let list = this.menuItems || [];
+                    let list = this.visibleMenuItems;
                     if (this.selectedCategory !== 'Tất cả') {
-                        list = list.filter(m => (m.category || 'Khác').toLowerCase() === this.selectedCategory.toLowerCase());
+                        list = list.filter(m => (m.category || '').trim().toLowerCase() === this.selectedCategory.toLowerCase());
                     }
                     if (this.searchQuery.trim() !== '') {
                         const kw = this.searchQuery.toLowerCase().trim();
@@ -1879,8 +1885,11 @@
 
                 get orderedCategories() {
                     const catSet = new Set();
-                    (this.menuItems || []).forEach(m => {
-                        if (m.category) catSet.add(m.category.trim());
+                    this.visibleMenuItems.forEach(m => {
+                        const trimmed = (m.category || '').trim();
+                        if (trimmed && !this.isExcludedOtherCategory(trimmed)) {
+                            catSet.add(trimmed);
+                        }
                     });
                     const allCats = Array.from(catSet);
 
@@ -1897,7 +1906,8 @@
                 get threeColumnGroups() {
                     const groupsMap = {};
                     this.filteredMenuItems.forEach(item => {
-                        const cat = (item.category || 'Món khác').trim();
+                        const cat = (item.category || '').trim();
+                        if (!cat || this.isExcludedOtherCategory(cat)) return;
                         if (!groupsMap[cat]) {
                             groupsMap[cat] = { category: cat, items: [] };
                         }
